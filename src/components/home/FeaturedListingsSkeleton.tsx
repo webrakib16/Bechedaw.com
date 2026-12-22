@@ -4,7 +4,7 @@ export default function FeaturedListingsSkeleton() {
   return (
     <section
       aria-hidden="true"
-      className="border-y border-brand-border/60 bg-white py-16 sm:py-20 lg:py-24"
+      className="bg-white py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto w-full max-w-[1600px] px-5 sm:px-6 md:px-8 lg:px-12 2xl:px-16">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
@@ -16,7 +16,7 @@ export default function FeaturedListingsSkeleton() {
           <Skeleton className="h-11 w-44 rounded-xl" />
         </div>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 lg:gap-6">
           {Array.from({ length: 6 }).map((_, index) => (
             <div
               key={index}

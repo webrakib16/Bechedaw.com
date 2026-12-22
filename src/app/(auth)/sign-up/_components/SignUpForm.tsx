@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, ImageIcon, Info, Mail, User } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,6 +20,7 @@ import { Spinner } from "@/components/ui/spinner";
 import FormField from "@/components/shared/FormField";
 import GoogleButton from "@/components/shared/GoogleButton";
 import PasswordInput from "@/components/shared/PasswordInput";
+import { useAuth } from "@/components/providers/AuthProvider";
 import PasswordRequirements from "./PasswordRequirements";
 import RoleOption from "./RoleOption";
 
@@ -58,6 +60,8 @@ export default function SignUpForm({
 }: {
   defaultRole?: Role;
 }) {
+  const router = useRouter();
+  const { register } = useAuth();
   const [role, setRole] = useState<Role>(defaultRole);
   const [values, setValues] = useState<FormValues>(initialValues);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -122,15 +126,32 @@ export default function SignUpForm({
 
     setSubmitting(true);
 
-    // UI-only for now: backend authentication (BetterAuth) is connected later.
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    try {
+      await register({
+        name: values.fullName.trim(),
+        email: values.email.trim(),
+        password: values.password,
+        role,
+        ...(values.profileImage.trim()
+          ? { profileImage: values.profileImage.trim() }
+          : {}),
+      });
 
-    setSubmitting(false);
-    toast.success(
-      role === "seller"
-        ? "Details validated! Seller accounts stay pending until an admin approves them."
-        : "Details validated! Buyer accounts become active immediately."
-    );
+      toast.success(
+        role === "seller"
+          ? "Account created! Seller accounts stay pending until approved."
+          : "Account created successfully! Welcome to Bechedaw.com."
+      );
+      router.push("/");
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Registration failed. Please try again.";
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (

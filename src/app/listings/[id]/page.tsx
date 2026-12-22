@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import BackButton from "@/components/shared/BackButton";
 import ConditionBadge from "@/components/shared/ConditionBadge";
 import { Separator } from "@/components/ui/separator";
 import { formatDate, formatPrice } from "@/lib/format";
@@ -49,6 +50,9 @@ export default async function ListingDetailsPage({ params }: PageProps) {
       <Navbar />
       <main className="flex-1 bg-background">
         <div className="mx-auto w-full max-w-[1600px] px-5 py-8 sm:px-6 md:px-8 lg:px-12 lg:py-12 2xl:px-16">
+          <div className="mb-4">
+            <BackButton fallbackHref="/browse" label="Back" />
+          </div>
           <nav
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
@@ -141,7 +145,7 @@ export default async function ListingDetailsPage({ params }: PageProps) {
                 </p>
 
                 <div className="mt-6">
-                  <BuyNowButton title={listing.title} />
+                  <BuyNowButton id={listing.id} title={listing.title} />
                   <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
                     <LockKeyhole aria-hidden="true" className="size-3.5" />
                     Secure checkout — payments will be enabled in Phase 2.

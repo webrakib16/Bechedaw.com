@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bechedaw.com — Community Buy & Sell Marketplace
 
-## Getting Started
+A full-stack, role-based marketplace for buying and selling pre-owned goods safely and easily.
 
-First, run the development server:
+## Purpose
+Bechedaw.com replaces fragmented social media buy-and-sell groups with one verified, searchable marketplace featuring seller verification, moderated listings, secure online payments, buyer reviews, an AI shopping assistant, and role-based dashboards.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Live URL
+- Client: *(add deployed URL)*
+- Server API: *(add deployed API URL)*
+
+## Key Features
+- **3-Role RBAC:** Buyer (`user`), Seller (`seller` with pending/approved status), and Admin (`admin`)
+- **Public Marketplace:** Home, Browse Listings (search, category, condition, location, price range, sort, pagination), Categories, Listing Details, Checkout, About, Contact, Terms, Privacy, Become a Seller, Unauthorized & custom 404
+- **Role Dashboards:** Dedicated User, Seller, and Admin dashboards with tables, status badges, confirmation dialogs, and trend charts
+- **BetterAuth + JWT:** Session cookies and Bearer JWT authentication with Express verification middleware
+- **Bechedaw Assistant (AI):** Floating Gemini-powered shopping chat grounded in real MongoDB listings
+- **Payments:** Stripe Checkout integration with server-side amount lookup and webhook verification
+
+## Tech Stack (Client)
+- Next.js (App Router) + React 19 + TypeScript
+- Tailwind CSS v4 + ShadCN UI + Radix UI
+- Framer Motion
+- Lucide React icons
+- Sonner toast notifications
+
+## Environment Variables
+Create `.env.local` (see `.env.example`):
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Getting Started
+```bash
+npm install
+npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Open [http://localhost:3000](http://localhost:3000).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Make sure the backend server (`C:\Project\Bechedaw.com-server`) is running on port `5000` with MongoDB, BetterAuth, Stripe, and Gemini configured.
 
-## Learn More
+## Test Credentials
+*(Add your seeded Admin, Seller, and Buyer demo accounts before final submission.)*
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | `admin@bechedaw.com` | *(set in seed)* |
+| Seller | *(set in seed)* | *(set in seed)* |
+| Buyer | *(set in seed)* | *(set in seed)* |

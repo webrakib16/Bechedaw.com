@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -18,12 +19,15 @@ import { Spinner } from "@/components/ui/spinner";
 import FormField from "@/components/shared/FormField";
 import GoogleButton from "@/components/shared/GoogleButton";
 import PasswordInput from "@/components/shared/PasswordInput";
+import { useAuth } from "@/components/providers/AuthProvider";
 
 type FieldErrors = Partial<Record<"email" | "password", string>>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginForm() {
+  const router = useRouter();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -59,13 +63,19 @@ export default function LoginForm() {
 
     setSubmitting(true);
 
-    // UI-only for now: backend authentication (BetterAuth) is connected later.
-    await new Promise((resolve) => setTimeout(resolve, 600));
-
-    setSubmitting(false);
-    toast.success(
-      "Login details validated! Authentication will work once the backend is connected."
-    );
+    try {
+      await login(email.trim(), password);
+      toast.success("Welcome back! Redirecting to home page...");
+      router.push("/");
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Login failed. Please check your credentials.";
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (

@@ -1,6 +1,8 @@
 import { Plus_Jakarta_Sans } from "next/font/google";
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/components/providers/AuthProvider";
+import BechedawAssistant from "@/components/shared/BechedawAssistant";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -22,8 +24,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         suppressHydrationWarning={true}
         className="flex min-h-full flex-col bg-background font-sans text-foreground"
       >
-        {children}
-        <Toaster theme="light" position="top-right" richColors />
+        <AuthProvider>
+          {children}
+          <BechedawAssistant />
+          <Toaster theme="light" position="top-right" richColors />
+        </AuthProvider>
       </body>
     </html>
   );

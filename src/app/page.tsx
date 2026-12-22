@@ -1,16 +1,19 @@
 import { Suspense } from "react";
-import Hero from "@/components/Hero";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import FeaturedListings from "@/components/FeaturedListings";
-import FeaturedListingsSkeleton from "@/components/FeaturedListingsSkeleton";
-import HowItWorks from "@/components/HowItWorks";
-import PopularCategories from "@/components/PopularCategories";
-import PopularCategoriesSkeleton from "@/components/PopularCategoriesSkeleton";
-import SellCta from "@/components/SellCta";
-import Testimonials from "@/components/Testimonials";
-import TestimonialsSkeleton from "@/components/TestimonialsSkeleton";
-import WhyChoose from "@/components/WhyChoose";
+import Navbar from "@/components/Navbar";
+import CompactListingsSkeleton from "@/components/home/CompactListingsSkeleton";
+import FeaturedListings from "@/components/home/FeaturedListings";
+import FeaturedListingsSkeleton from "@/components/home/FeaturedListingsSkeleton";
+import Hero from "@/components/home/Hero";
+import HowItWorks from "@/components/home/HowItWorks";
+import PopularCategories from "@/components/home/PopularCategories";
+import PopularCategoriesSkeleton from "@/components/home/PopularCategoriesSkeleton";
+import RecommendedForYou from "@/components/home/RecommendedForYou";
+import SellCta from "@/components/home/SellCta";
+import Testimonials from "@/components/home/Testimonials";
+import TestimonialsSkeleton from "@/components/home/TestimonialsSkeleton";
+import TrendingNow from "@/components/home/TrendingNow";
+import WhyChoose from "@/components/home/WhyChoose";
 
 export default function Home() {
   return (
@@ -21,6 +24,14 @@ export default function Home() {
 
         <Suspense fallback={<PopularCategoriesSkeleton />}>
           <PopularCategories />
+        </Suspense>
+
+        <Suspense fallback={<CompactListingsSkeleton />}>
+          <TrendingNow />
+        </Suspense>
+
+        <Suspense fallback={<CompactListingsSkeleton />}>
+          <RecommendedForYou />
         </Suspense>
 
         <Suspense fallback={<FeaturedListingsSkeleton />}>

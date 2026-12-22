@@ -154,19 +154,23 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   html {
     @apply font-sans;
     scroll-behavior: smooth;
   }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
     }
   }
+
   body {
     @apply bg-background text-foreground;
     text-rendering: optimizeLegibility;
   }
+
   ::selection {
     background: var(--brand-orange);
     color: #24160b;
@@ -180,6 +184,7 @@
       linear-gradient(to bottom, color-mix(in oklch, var(--brand-brown) 8%, transparent) 1px, transparent 1px);
     background-size: 44px 44px;
   }
+
   .text-balance {
     text-wrap: balance;
   }

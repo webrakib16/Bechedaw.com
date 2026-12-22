@@ -1,5 +1,5 @@
 import type { MarketplaceProvider } from "@/services/provider";
-import type { Listing, ListingWithDetails } from "@/types";
+import type { Listing, ListingQuery, ListingWithDetails } from "@/types";
 import { mockCategories } from "./categories";
 import { mockListings } from "./listings";
 import { mockSellers } from "./sellers";
@@ -30,6 +30,74 @@ export const mockProvider: MarketplaceProvider = {
 
   async getAllListings() {
     return getApprovedListings().map(withDetails);
+  },
+
+  async searchListings(query: ListingQuery) {
+    let items = getApprovedListings().map(withDetails);
+
+    // Search by title or description
+    if (query.q?.trim()) {
+      const q = query.q.trim().toLowerCase();
+      items = items.filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q)
+      );
+    }
+
+    // Filter by category slug
+    if (query.category && query.category !== "all") {
+      items = items.filter((item) => item.category.slug === query.category);
+    }
+
+    // Filter by condition
+    if (query.condition && query.condition !== "all") {
+      items = items.filter((item) => item.condition === query.condition);
+    }
+
+    // Filter by location
+    if (query.location && query.location !== "all") {
+      const loc = query.location.toLowerCase();
+      items = items.filter((item) => item.location.toLowerCase().includes(loc));
+    }
+
+    // Filter by price range
+    if (typeof query.minPrice === "number" && !Number.isNaN(query.minPrice)) {
+      items = items.filter((item) => item.price >= query.minPrice!);
+    }
+    if (typeof query.maxPrice === "number" && !Number.isNaN(query.maxPrice)) {
+      items = items.filter((item) => item.price <= query.maxPrice!);
+    }
+
+    // Sort
+    const sort = query.sort ?? "newest";
+    if (sort === "price-asc") {
+      items.sort((a, b) => a.price - b.price);
+    } else if (sort === "price-desc") {
+      items.sort((a, b) => b.price - a.price);
+    } else if (sort === "popular") {
+      items.sort((a, b) => b.views - a.views);
+    } else {
+      items.sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+    }
+
+    // Paginate (default 6 per page so 8 mock listings span 2 pages)
+    const limit = query.limit ?? 6;
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const page = Math.min(Math.max(1, query.page ?? 1), totalPages);
+    const start = (page - 1) * limit;
+
+    return {
+      items: items.slice(start, start + limit),
+      total,
+      page,
+      totalPages,
+      limit,
+    };
   },
 
   async getListingById(id) {

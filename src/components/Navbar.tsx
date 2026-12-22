@@ -6,12 +6,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
+  Heart,
   LayoutDashboard,
   LogOut,
   Menu,
   Package,
   Search,
   Settings,
+  ShoppingCart,
   Store,
   X,
 } from "lucide-react";
@@ -32,6 +34,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { cn } from "@/lib/utils";
 
 export type NavbarUserRole = "user" | "seller" | "admin";
@@ -45,18 +48,27 @@ export type NavbarUser = {
 };
 
 type NavbarProps = {
-  /** Pass the authenticated user once auth is wired; omit or null for guests. */
+  /** Pass the authenticated user to override AuthProvider; omit to read live auth. */
   user?: NavbarUser | null;
-  /** Optional sign-out handler (defaults to redirecting to /sign-in). */
+  /** Optional sign-out handler (defaults to AuthProvider logout + redirect to /sign-in). */
   onLogout?: () => void | Promise<void>;
 };
 
 const navLinks = [
-  { label: "Home", href: "/", hasChevron: false },
-  { label: "Browse Listings", href: "/browse", hasChevron: false },
-  { label: "Categories", href: "/categories", hasChevron: true },
-  { label: "About Us", href: "/about", hasChevron: false },
-  { label: "Contact", href: "/contact", hasChevron: false },
+  { label: "Home", href: "/" },
+  { label: "Browse Listings", href: "/browse" },
+  { label: "Categories", href: "/categories" },
+  { label: "About Us", href: "/about" },
+  { label: "Contact", href: "/contact" },
+] as const;
+
+const quickCategories = [
+  { label: "Electronics", slug: "electronics" },
+  { label: "Furniture", slug: "furniture" },
+  { label: "Vehicles", slug: "vehicles" },
+  { label: "Books", slug: "books" },
+  { label: "Fashion", slug: "fashion" },
+  { label: "Home Appliances", slug: "home-appliances" },
 ] as const;
 
 const dashboardHrefByRole: Record<NavbarUserRole, string> = {
@@ -98,7 +110,7 @@ function UserAvatar({
       <span
         aria-hidden="true"
         className={cn(
-          "shrink-0 rounded-full bg-cover bg-center ring-2 ring-white",
+          "shrink-0 rounded-full bg-cover bg-center ring-1 ring-brand-border",
           className
         )}
         style={{ backgroundImage: `url("${user.image}")` }}
@@ -110,7 +122,7 @@ function UserAvatar({
     <span
       aria-hidden="true"
       className={cn(
-        "grid shrink-0 place-items-center rounded-full bg-[#f4e3cd] text-xs font-bold text-brand-brown-dark ring-2 ring-white",
+        "grid shrink-0 place-items-center rounded-full bg-[#f4e3cd] text-[0.7rem] font-bold text-brand-brown-dark ring-1 ring-brand-border",
         className
       )}
     >
@@ -133,9 +145,9 @@ function Logo({ onClick }: { onClick?: () => void }) {
         width={1006}
         height={1112}
         priority
-        className="h-10 w-auto object-contain sm:h-11 xl:h-12"
+        className="h-9 w-auto object-contain sm:h-10 xl:h-11"
       />
-      <span className="font-sans text-[1.4rem] font-extrabold leading-none tracking-[-0.04em] text-foreground sm:text-[1.55rem] xl:text-[1.6rem] 2xl:text-[1.8rem]">
+      <span className="font-sans text-[1.35rem] font-extrabold leading-none tracking-[-0.04em] text-brand-brown-dark sm:text-[1.5rem] xl:text-[1.6rem]">
         Bechedaw<span className="text-brand-orange">.com</span>
       </span>
     </Link>
@@ -160,21 +172,31 @@ function SearchForm({
   }
 
   return (
-    <form role="search" onSubmit={handleSubmit} className={cn("relative", className)}>
-      <Search
-        aria-hidden="true"
-        strokeWidth={2.2}
-        className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-      />
+    <form
+      role="search"
+      onSubmit={handleSubmit}
+      className={cn(
+        "group relative flex h-11 items-center overflow-hidden rounded-full border border-brand-border/90 bg-white pl-5 pr-0 shadow-[0_6px_20px_-14px_rgba(36,27,22,0.22)] transition-all focus-within:border-brand-brown/50 focus-within:shadow-[0_10px_24px_-14px_rgba(111,53,7,0.3)] focus-within:ring-2 focus-within:ring-brand-orange/15",
+        className
+      )}
+    >
       <Input
         type="search"
         name="q"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Search listings..."
-        aria-label="Search listings"
-        className="h-11 rounded-xl border-brand-border bg-white pl-10 pr-3 text-sm text-foreground placeholder:text-muted-foreground/75 focus-visible:border-brand-brown focus-visible:ring-brand-orange/15"
+        placeholder="Search products, brands and more..."
+        aria-label="Search products, brands and more"
+        className="h-full min-w-0 flex-1 border-0 bg-transparent px-0 pr-3 text-sm text-foreground shadow-none placeholder:text-muted-foreground/75 focus-visible:border-0 focus-visible:ring-0"
       />
+      <Button
+        type="submit"
+        size="icon"
+        aria-label="Search listings"
+        className="h-full w-14 shrink-0 rounded-full bg-brand-brown-dark text-white transition-colors hover:bg-[#5c2c06] focus-visible:ring-brand-orange"
+      >
+        <Search aria-hidden="true" className="size-4.5" strokeWidth={2.4} />
+      </Button>
     </form>
   );
 }
@@ -229,17 +251,34 @@ function AccountMenuContent({
   );
 }
 
-export default function Navbar({ user = null, onLogout }: NavbarProps) {
+export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const { user: authUser, logout } = useAuth();
+
+  const user: NavbarUser | null =
+    userProp !== undefined
+      ? userProp
+      : authUser
+        ? {
+            name: authUser.name,
+            email: authUser.email,
+            role: authUser.role,
+            image: authUser.profileImage,
+          }
+        : null;
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   async function handleLogout() {
     setMobileOpen(false);
-    await onLogout?.();
+    if (onLogout) {
+      await onLogout();
+    } else {
+      await logout();
+    }
     router.push("/sign-in");
   }
 
@@ -273,69 +312,31 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
     : [];
 
   return (
-    <header className="sticky top-0 z-50 w-full">
-      <div className="border-b border-brand-border/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-[4.75rem] max-w-[1600px] items-center gap-3 px-4 sm:px-6 md:h-[5.25rem] lg:px-8 xl:px-10 2xl:px-16">
-          <Logo />
+    <header className="sticky top-0 z-50 w-full bg-white/95 shadow-[0_1px_0_rgba(232,221,208,0.85)] backdrop-blur-md">
+      {/* Top Tier: Logo | Search Bar | Auth Buttons (or Account, Wishlist, Cart) */}
+      <div className="mx-auto flex h-[4.5rem] w-full max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-6 md:px-8 lg:px-12 xl:h-[4.75rem] 2xl:px-16">
+        <Logo />
 
-          <nav
-            aria-label="Primary navigation"
-            className="ml-3 hidden items-center gap-4 xl:flex 2xl:gap-8"
-          >
-            {navLinks.map((link) => {
-              const active = isActive(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative inline-flex items-center gap-1.5 whitespace-nowrap py-2 text-[0.94rem] font-bold tracking-[-0.01em] transition-colors 2xl:text-[1.03rem]",
-                    active
-                      ? "text-foreground"
-                      : "text-foreground/75 hover:text-foreground"
-                  )}
-                >
-                  {link.label}
-                  {link.hasChevron ? (
-                    <ChevronDown
-                      aria-hidden="true"
-                      className="size-3.5 text-foreground/70"
-                      strokeWidth={2.5}
-                    />
-                  ) : null}
-                  {active ? (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -bottom-0.5 left-0 h-[3px] w-full rounded-full bg-brand-orange"
-                    />
-                  ) : null}
-                </Link>
-              );
-            })}
-          </nav>
+        {/* Centered Pill Search Bar (Desktop / Tablet) */}
+        <SearchForm className="hidden max-w-xl flex-1 md:flex" />
 
-          <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
-            <SearchForm className="hidden w-[176px] lg:block xl:w-[168px] 2xl:w-[240px]" />
-
-            {user ? (
-              <div className="hidden xl:block">
+        {/* Right Actions */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {user ? (
+            <div className="hidden items-center xl:flex">
+              <div className="flex items-center gap-5">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
+                    <button
+                      type="button"
                       aria-label={`Open account menu for ${user.name}`}
-                      className="h-11 gap-2 rounded-full border-brand-border bg-white py-1 pl-1 pr-3 text-sm font-bold text-foreground hover:bg-secondary focus-visible:border-brand-orange focus-visible:ring-brand-orange/20 aria-expanded:bg-secondary"
+                      className="group flex flex-col items-center gap-1 rounded-xl px-1.5 py-1 text-foreground transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
                     >
-                      <UserAvatar user={user} className="size-8" />
-                      <span className="max-w-[7rem] truncate">
-                        {user.name.split(/\s+/)[0]}
+                      <UserAvatar user={user} className="size-6" />
+                      <span className="text-[0.72rem] font-semibold leading-none tracking-[0.01em]">
+                        Account
                       </span>
-                      <ChevronDown
-                        aria-hidden="true"
-                        className="size-4! text-muted-foreground"
-                      />
-                    </Button>
+                    </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="end"
@@ -349,155 +350,264 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
                     />
                   </DropdownMenuContent>
                 </DropdownMenu>
+
+                <Link
+                  href={
+                    user.role === "user"
+                      ? "/dashboard/user"
+                      : dashboardHrefByRole[user.role]
+                  }
+                  className="flex flex-col items-center gap-1 rounded-xl px-1.5 py-1 text-foreground/85 transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                >
+                  <Heart aria-hidden="true" className="size-5" strokeWidth={1.9} />
+                  <span className="text-[0.72rem] font-semibold leading-none tracking-[0.01em]">
+                    Wishlist
+                  </span>
+                </Link>
+
+                <Link
+                  href={ordersHrefByRole[user.role]}
+                  className="flex flex-col items-center gap-1 rounded-xl px-1.5 py-1 text-foreground/85 transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                >
+                  <ShoppingCart
+                    aria-hidden="true"
+                    className="size-5"
+                    strokeWidth={1.9}
+                  />
+                  <span className="text-[0.72rem] font-semibold leading-none tracking-[0.01em]">
+                    Cart
+                  </span>
+                </Link>
               </div>
-            ) : (
-              <div className="hidden items-center gap-2 md:flex">
+            </div>
+          ) : (
+            <div className="hidden items-center md:flex">
+              <div className="flex items-center gap-2.5">
                 <Button
                   asChild
                   variant="outline"
-                  className="h-11 rounded-xl border-brand-border bg-white px-4 text-sm font-bold text-foreground hover:bg-secondary xl:px-5"
+                  className="h-10 rounded-xl border-brand-brown/35 bg-white px-5 text-sm font-bold text-brand-brown-dark hover:border-brand-brown hover:bg-brand-cream"
                 >
                   <Link href="/sign-in">Login</Link>
                 </Button>
                 <Button
                   asChild
-                  className="h-11 rounded-xl bg-brand-brown-dark px-4 text-sm font-bold text-white shadow-[0_10px_22px_-14px_var(--brand-brown-dark)] hover:bg-[#5c2c06] xl:px-5"
+                  className="h-10 rounded-xl bg-brand-brown-dark px-5 text-sm font-bold text-white shadow-[0_8px_18px_-12px_rgba(111,53,7,0.6)] hover:bg-[#5c2c06]"
                 >
                   <Link href="/sign-up">Register</Link>
                 </Button>
               </div>
-            )}
+            </div>
+          )}
 
-            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  aria-label="Open navigation menu"
-                  className="size-11 rounded-xl border-brand-border bg-white text-foreground hover:bg-secondary xl:hidden"
-                >
-                  <Menu aria-hidden="true" className="size-5!" strokeWidth={2.5} />
-                </Button>
-              </SheetTrigger>
-              <SheetContent
-                side="right"
-                showCloseButton={false}
-                className="gap-0 overflow-y-auto border-l-0 bg-white p-6 data-[side=right]:w-[90vw] data-[side=right]:max-w-sm data-[side=right]:sm:max-w-sm"
+          {/* Mobile Hamburger Menu */}
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label="Open navigation menu"
+                className="size-10 rounded-xl border-brand-border bg-white text-foreground hover:bg-secondary xl:hidden"
               >
-                <SheetTitle className="sr-only">Navigation menu</SheetTitle>
-                <SheetDescription className="sr-only">
-                  Browse Bechedaw.com links, search listings and manage your
-                  account.
-                </SheetDescription>
+                <Menu aria-hidden="true" className="size-5!" strokeWidth={2.2} />
+              </Button>
+            </SheetTrigger>
+            <SheetContent
+              side="right"
+              showCloseButton={false}
+              className="gap-0 overflow-y-auto border-l-0 bg-white p-6 data-[side=right]:w-[90vw] data-[side=right]:max-w-sm data-[side=right]:sm:max-w-sm"
+            >
+              <SheetTitle className="sr-only">Navigation menu</SheetTitle>
+              <SheetDescription className="sr-only">
+                Browse Bechedaw.com links, search listings and manage your account.
+              </SheetDescription>
 
-                <div className="flex items-center justify-between gap-3">
-                  <Logo onClick={() => setMobileOpen(false)} />
-                  <SheetClose asChild>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label="Close navigation menu"
-                      className="size-10 rounded-xl border-brand-border bg-white text-foreground hover:bg-secondary"
-                    >
-                      <X aria-hidden="true" className="size-5!" strokeWidth={2.5} />
-                    </Button>
-                  </SheetClose>
-                </div>
+              <div className="flex items-center justify-between gap-3">
+                <Logo onClick={() => setMobileOpen(false)} />
+                <SheetClose asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Close navigation menu"
+                    className="size-9 rounded-xl border-brand-border bg-white text-foreground hover:bg-secondary"
+                  >
+                    <X aria-hidden="true" className="size-4!" strokeWidth={2.2} />
+                  </Button>
+                </SheetClose>
+              </div>
 
-                <SearchForm
-                  className="mt-6"
-                  onSubmitted={() => setMobileOpen(false)}
-                />
+              <SearchForm
+                className="mt-5"
+                onSubmitted={() => setMobileOpen(false)}
+              />
 
-                <nav aria-label="Mobile navigation" className="mt-5">
-                  <ul className="flex flex-col">
-                    {navLinks.map((link) => {
-                      const active = isActive(link.href);
-                      return (
-                        <li key={link.href}>
-                          <Link
-                            href={link.href}
-                            onClick={() => setMobileOpen(false)}
-                            aria-current={active ? "page" : undefined}
-                            className={cn(
-                              "flex items-center justify-between border-b border-brand-border/70 py-4 text-lg font-bold transition-colors",
-                              active
-                                ? "text-brand-brown"
-                                : "text-foreground/80 hover:text-brand-brown"
-                            )}
-                          >
-                            {link.label}
-                            {active ? (
-                              <span
-                                aria-hidden="true"
-                                className="h-1 w-8 rounded-full bg-brand-orange"
-                              />
-                            ) : null}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </nav>
+              <nav aria-label="Mobile navigation" className="mt-4">
+                <ul className="flex flex-col">
+                  {navLinks.map((link) => {
+                    const active = isActive(link.href);
+                    return (
+                      <li key={link.href}>
+                        <Link
+                          href={link.href}
+                          onClick={() => setMobileOpen(false)}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "flex items-center justify-between border-b border-brand-border/60 py-3.5 text-base font-bold transition-colors",
+                            active
+                              ? "text-brand-brown-dark"
+                              : "text-foreground/80 hover:text-brand-brown-dark"
+                          )}
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
 
-                {user ? (
-                  <div className="mt-5 grid gap-1">
-                    <div className="mb-2 flex items-center gap-3 rounded-2xl border border-brand-border bg-[#fdfaf5] p-3">
-                      <UserAvatar user={user} className="size-10" />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-bold text-foreground">
-                          {user.name}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {user.email ?? `${user.role} account`}
-                        </span>
+              {user ? (
+                <div className="mt-5 grid gap-1">
+                  <div className="mb-2 flex items-center gap-3 rounded-2xl border border-brand-border bg-brand-cream p-3">
+                    <UserAvatar user={user} className="size-10" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-bold text-foreground">
+                        {user.name}
                       </span>
-                    </div>
-                    {accountLinks.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setMobileOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground"
-                      >
-                        {item.icon}
-                        {item.label}
-                      </Link>
-                    ))}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => void handleLogout()}
-                      className="mt-2 h-11 w-full gap-2 rounded-xl border-red-200 bg-red-50 text-sm font-bold text-red-600 hover:bg-red-100 hover:text-red-600"
-                    >
-                      <LogOut aria-hidden="true" className="size-4" />
-                      Logout
-                    </Button>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {user.email ?? `${user.role} account`}
+                      </span>
+                    </span>
                   </div>
-                ) : (
-                  <div className="mt-6 grid gap-2.5">
-                    <Button
-                      asChild
-                      className="h-12 rounded-xl bg-brand-brown-dark text-sm font-bold text-white hover:bg-[#5c2c06]"
+
+                  <div className="mb-2 grid grid-cols-2 gap-2">
+                    <Link
+                      href={
+                        user.role === "user"
+                          ? "/dashboard/user"
+                          : dashboardHrefByRole[user.role]
+                      }
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-center gap-2 rounded-xl border border-brand-border bg-white py-2.5 text-xs font-bold text-foreground hover:bg-secondary"
                     >
-                      <Link href="/sign-up" onClick={() => setMobileOpen(false)}>
-                        Register
-                      </Link>
-                    </Button>
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="h-12 rounded-xl border-brand-border bg-white text-sm font-bold text-foreground hover:bg-secondary"
+                      <Heart aria-hidden="true" className="size-4 text-brand-brown" />
+                      Wishlist
+                    </Link>
+                    <Link
+                      href={ordersHrefByRole[user.role]}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-center gap-2 rounded-xl border border-brand-border bg-white py-2.5 text-xs font-bold text-foreground hover:bg-secondary"
                     >
-                      <Link href="/sign-in" onClick={() => setMobileOpen(false)}>
-                        Login
-                      </Link>
-                    </Button>
+                      <ShoppingCart aria-hidden="true" className="size-4 text-brand-brown" />
+                      Cart
+                    </Link>
                   </div>
-                )}
-              </SheetContent>
-            </Sheet>
-          </div>
+
+                  {accountLinks.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground"
+                    >
+                      {item.icon}
+                      {item.label}
+                    </Link>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void handleLogout()}
+                    className="mt-2 h-11 w-full gap-2 rounded-xl border-red-200 bg-red-50 text-sm font-bold text-red-600 hover:bg-red-100 hover:text-red-600"
+                  >
+                    <LogOut aria-hidden="true" className="size-4" />
+                    Logout
+                  </Button>
+                </div>
+              ) : (
+                <div className="mt-6 grid gap-2.5">
+                  <Button
+                    asChild
+                    className="h-11 rounded-xl bg-brand-brown-dark text-sm font-bold text-white hover:bg-[#5c2c06]"
+                  >
+                    <Link href="/sign-up" onClick={() => setMobileOpen(false)}>
+                      Register
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-11 rounded-xl border-brand-brown/35 bg-white text-sm font-bold text-brand-brown-dark hover:bg-brand-cream"
+                  >
+                    <Link href="/sign-in" onClick={() => setMobileOpen(false)}>
+                      Login
+                    </Link>
+                  </Button>
+                </div>
+              )}
+            </SheetContent>
+          </Sheet>
+        </div>
+      </div>
+
+      {/* Bottom Tier: All Categories Dropdown + Primary Navigation Links (Desktop) */}
+      <div className="hidden bg-[#fdf5ec] xl:block">
+        <div className="mx-auto flex h-13 w-full max-w-[1600px] items-center justify-center gap-6 px-5 sm:px-6 md:px-8 lg:px-12 2xl:px-16">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-brand-brown-dark px-4 text-sm font-bold text-white shadow-[0_6px_14px_-8px_rgba(111,53,7,0.65)] transition-colors hover:bg-[#5c2c06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+              >
+                <Menu aria-hidden="true" className="size-4" strokeWidth={2.2} />
+                <span>All Categories</span>
+                <ChevronDown aria-hidden="true" className="size-4 opacity-85" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              sideOffset={8}
+              className="w-56 rounded-2xl border border-brand-border bg-white p-2 shadow-[0_24px_50px_-24px_rgba(111,53,7,0.35)]"
+            >
+              {quickCategories.map((cat) => (
+                <DropdownMenuItem
+                  key={cat.slug}
+                  asChild
+                  className="rounded-xl px-3 py-2 text-sm font-medium text-foreground/85 focus:bg-secondary focus:text-foreground"
+                >
+                  <Link href={`/browse?category=${cat.slug}`}>{cat.label}</Link>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator className="my-1 bg-brand-border/70" />
+              <DropdownMenuItem
+                asChild
+                className="rounded-xl px-3 py-2 text-sm font-bold text-brand-brown-dark focus:bg-secondary"
+              >
+                <Link href="/categories">View All Categories</Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <nav aria-label="Primary navigation" className="flex items-center gap-8">
+            {navLinks.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative py-3 text-[0.92rem] font-semibold tracking-[-0.01em] transition-colors",
+                    active
+                      ? "font-bold text-brand-brown-dark"
+                      : "text-foreground/80 hover:text-brand-brown-dark"
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
       </div>
     </header>
