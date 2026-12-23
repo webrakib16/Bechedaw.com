@@ -1,10 +1,36 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
+import { toast } from "sonner";
 import EmptyState from "@/components/shared/EmptyState";
+import { Spinner } from "@/components/ui/spinner";
 import { formatDate } from "@/lib/format";
-import { getMockReviews } from "@/services/dashboard.service";
+import { dashboardApi, getId, type ApiReview } from "@/services/dashboardApi";
 
 export default function UserReviewsPage() {
-  const myReviews = getMockReviews().filter((r) => r.reviewerId === "usr-rafiq");
+  const [reviews, setReviews] = useState<ApiReview[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    dashboardApi
+      .getMyReviews()
+      .then(setReviews)
+      .catch((error) => {
+        toast.error(
+          error instanceof Error ? error.message : "Could not load your reviews."
+        );
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Spinner className="size-7 text-brand-brown-dark" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -17,7 +43,7 @@ export default function UserReviewsPage() {
         </p>
       </div>
 
-      {myReviews.length === 0 ? (
+      {reviews.length === 0 ? (
         <EmptyState
           icon={Star}
           title="No reviews yet"
@@ -27,18 +53,18 @@ export default function UserReviewsPage() {
         />
       ) : (
         <div className="grid gap-4">
-          {myReviews.map((review) => (
+          {reviews.map((review) => (
             <div
-              key={review.id}
+              key={getId(review)}
               className="rounded-2xl border border-brand-border/80 bg-white p-5 sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-extrabold text-foreground">
-                    {review.listingTitle}
+                    Order Review
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Order {review.orderId} • Seller: {review.sellerName} •{" "}
+                    Order {String(review.orderId).slice(-8).toUpperCase()} •{" "}
                     {formatDate(review.createdAt)}
                   </p>
                 </div>
@@ -47,7 +73,7 @@ export default function UserReviewsPage() {
                 </span>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-foreground/80">
-                {review.comment}
+                {review.comment ?? review.content}
               </p>
             </div>
           ))}

@@ -25,7 +25,7 @@ export default function ForgotPasswordPage() {
       return;
     }
     setSent(true);
-    toast.success("Password reset link preview sent (connects to backend in Part C).");
+    toast.info("Password reset request received. Email delivery is not enabled yet.");
   }
 
   return (

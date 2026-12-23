@@ -63,30 +63,36 @@ export default async function PopularCategories() {
         </div>
 
         {/* Circular Category Strip */}
-        <div className="mt-7 grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 md:grid-cols-6">
-          {categories.map((category) => (
-            <Link
-              key={category.id}
-              href={`/browse?category=${category.slug}`}
-              className="group flex flex-col items-center text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange rounded-2xl p-1"
-            >
-              <div className="relative size-20 overflow-hidden rounded-full border border-brand-border/80 bg-secondary/70 p-1 shadow-[0_6px_18px_-12px_rgba(111,53,7,0.35)] transition-all duration-300 group-hover:-translate-y-1 group-hover:border-brand-orange/60 sm:size-24">
-                <div className="relative size-full overflow-hidden rounded-full">
-                  <Image
-                    src={category.image}
-                    alt={`${category.name} category`}
-                    fill
-                    sizes="96px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
+        {categories.length === 0 ? (
+          <p className="mt-7 rounded-2xl border border-dashed border-brand-border bg-brand-cream/40 px-6 py-10 text-center text-sm text-muted-foreground">
+            No categories available yet.
+          </p>
+        ) : (
+          <div className="mt-7 grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 md:grid-cols-6">
+            {categories.map((category) => (
+              <Link
+                key={category.id}
+                href={`/browse?category=${category.slug}`}
+                className="group flex flex-col items-center text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange rounded-2xl p-1"
+              >
+                <div className="relative size-20 overflow-hidden rounded-full border border-brand-border/80 bg-secondary/70 p-1 shadow-[0_6px_18px_-12px_rgba(111,53,7,0.35)] transition-all duration-300 group-hover:-translate-y-1 group-hover:border-brand-orange/60 sm:size-24">
+                  <div className="relative size-full overflow-hidden rounded-full">
+                    <Image
+                      src={category.image}
+                      alt={`${category.name} category`}
+                      fill
+                      sizes="96px"
+                      className="object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                  </div>
                 </div>
-              </div>
-              <span className="mt-3 text-xs font-bold text-foreground/90 transition-colors group-hover:text-brand-brown-dark sm:text-sm">
-                {category.name}
-              </span>
-            </Link>
-          ))}
-        </div>
+                <span className="mt-3 text-xs font-bold text-foreground/90 transition-colors group-hover:text-brand-brown-dark sm:text-sm">
+                  {category.name}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
 
         {/* 3 Promo Highlight Cards (matches 1st reference layout) */}
         <div className="mt-10 grid gap-4 md:grid-cols-3">

@@ -93,11 +93,6 @@ export default async function ListingDetailsPage({ params }: PageProps) {
                   >
                     {listing.category.name}
                   </Link>
-                  {listing.isSample ? (
-                    <span className="rounded-full border border-brand-border px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-muted-foreground">
-                      Sample listing
-                    </span>
-                  ) : null}
                 </div>
 
                 <h1 className="mt-4 font-sans text-2xl font-extrabold leading-[1.15] tracking-[-0.035em] text-foreground sm:text-3xl">

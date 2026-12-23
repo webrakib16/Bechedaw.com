@@ -16,8 +16,8 @@ export default function FeaturedListingsSkeleton() {
           <Skeleton className="h-11 w-44 rounded-xl" />
         </div>
 
-        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 lg:gap-6">
-          {Array.from({ length: 6 }).map((_, index) => (
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
+          {Array.from({ length: 3 }).map((_, index) => (
             <div
               key={index}
               className="overflow-hidden rounded-2xl border border-brand-border/70 bg-white"

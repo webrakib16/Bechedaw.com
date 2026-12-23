@@ -1,8 +1,14 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Heart, Package, Star, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import StatCard from "@/components/dashboard/StatCard";
+import { useAuth } from "@/components/providers/AuthProvider";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -13,18 +19,44 @@ import {
 } from "@/components/ui/table";
 import { formatDate, formatPrice } from "@/lib/format";
 import {
-  getMockOrders,
-  getMockReviews,
-  getMockUsers,
-} from "@/services/dashboard.service";
+  dashboardApi,
+  getId,
+  getOrderListingTitle,
+  type UserAnalytics,
+} from "@/services/dashboardApi";
 
 export default function UserDashboardPage() {
-  const user = getMockUsers().find((u) => u.id === "usr-rafiq");
-  const myOrders = getMockOrders().filter((o) => o.buyerId === "usr-rafiq");
-  const myReviews = getMockReviews().filter((r) => r.reviewerId === "usr-rafiq");
-  const totalSpent = myOrders
-    .filter((o) => o.paymentStatus === "paid")
-    .reduce((sum, o) => sum + o.amount, 0);
+  const { user } = useAuth();
+  const [data, setData] = useState<UserAnalytics | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    dashboardApi
+      .getUserAnalytics()
+      .then(setData)
+      .catch((error) => {
+        toast.error(
+          error instanceof Error ? error.message : "Could not load dashboard stats."
+        );
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Spinner className="size-7 text-brand-brown-dark" />
+      </div>
+    );
+  }
+
+  const overview = data?.overview ?? {
+    totalOrders: 0,
+    totalAmountSpent: 0,
+    wishlistCount: 0,
+  };
+  const recentOrders = data?.recentOrders ?? [];
+  const recentReviews = data?.recentReviews ?? [];
 
   return (
     <div className="space-y-6">
@@ -46,27 +78,25 @@ export default function UserDashboardPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Orders" value={myOrders.length} icon={Package} />
+        <StatCard label="Total Orders" value={overview.totalOrders} icon={Package} />
         <StatCard
           label="Total Spent"
-          value={formatPrice(totalSpent)}
+          value={formatPrice(overview.totalAmountSpent)}
           hint="Paid orders"
           icon={Wallet}
         />
         <StatCard
           label="Wishlist"
-          value={user?.wishlist.length ?? 0}
+          value={overview.wishlistCount}
           hint="Saved items"
           icon={Heart}
         />
-        <StatCard label="Reviews Given" value={myReviews.length} icon={Star} />
+        <StatCard label="Recent Reviews" value={recentReviews.length} icon={Star} />
       </div>
 
       <section className="rounded-2xl border border-brand-border/80 bg-white p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-extrabold text-foreground">
-            Recent Orders
-          </h2>
+          <h2 className="text-lg font-extrabold text-foreground">Recent Orders</h2>
           <Link
             href="/dashboard/user/orders"
             className="inline-flex items-center gap-1 text-xs font-bold text-brand-brown-dark hover:underline"
@@ -76,54 +106,61 @@ export default function UserDashboardPage() {
           </Link>
         </div>
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Order ID</TableHead>
-              <TableHead>Item</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead>Payment</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Date</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {myOrders.map((order) => (
-              <TableRow key={order.id}>
-                <TableCell className="font-bold">
-                  <Link
-                    href={`/dashboard/user/orders/${order.id}`}
-                    className="text-brand-brown-dark hover:underline"
-                  >
-                    {order.id}
-                  </Link>
-                </TableCell>
-                <TableCell className="max-w-[220px] truncate">
-                  {order.listingTitle}
-                </TableCell>
-                <TableCell className="font-bold">
-                  {formatPrice(order.amount)}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={order.paymentStatus} />
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={order.status} />
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {formatDate(order.createdAt)}
-                </TableCell>
+        {recentOrders.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            You haven&apos;t placed any orders yet.
+          </p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Order ID</TableHead>
+                <TableHead>Item</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Payment</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Date</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {recentOrders.map((order) => {
+                const orderId = getId(order);
+                return (
+                  <TableRow key={orderId}>
+                    <TableCell className="font-mono text-xs font-bold">
+                      <Link
+                        href={`/dashboard/user/orders/${orderId}`}
+                        className="text-brand-brown-dark hover:underline"
+                      >
+                        {orderId.slice(-8).toUpperCase()}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="max-w-[220px] truncate">
+                      {getOrderListingTitle(order)}
+                    </TableCell>
+                    <TableCell className="font-bold">
+                      {formatPrice(order.amount)}
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={order.paymentStatus} />
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={order.status} />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(order.createdAt)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
       </section>
 
       <section className="rounded-2xl border border-brand-border/80 bg-white p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-extrabold text-foreground">
-            Recent Reviews
-          </h2>
+          <h2 className="text-lg font-extrabold text-foreground">Recent Reviews</h2>
           <Link
             href="/dashboard/user/reviews"
             className="inline-flex items-center gap-1 text-xs font-bold text-brand-brown-dark hover:underline"
@@ -132,24 +169,33 @@ export default function UserDashboardPage() {
             <ArrowRight aria-hidden="true" className="size-3.5" />
           </Link>
         </div>
-        <div className="grid gap-3">
-          {myReviews.map((review) => (
-            <div
-              key={review.id}
-              className="rounded-xl border border-brand-border/70 bg-background p-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-bold text-foreground">{review.listingTitle}</p>
-                <span className="text-xs font-bold text-brand-orange">
-                  {"★".repeat(review.rating)} ({review.rating}/5)
-                </span>
+
+        {recentReviews.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            No reviews submitted yet.
+          </p>
+        ) : (
+          <div className="grid gap-3">
+            {recentReviews.map((review) => (
+              <div
+                key={getId(review)}
+                className="rounded-xl border border-brand-border/70 bg-background p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-foreground">
+                    {review.listing?.title ?? "Order Review"}
+                  </p>
+                  <span className="text-xs font-bold text-brand-orange">
+                    {"★".repeat(review.rating)} ({review.rating}/5)
+                  </span>
+                </div>
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  {review.comment ?? review.content}
+                </p>
               </div>
-              <p className="mt-1.5 text-sm text-muted-foreground">
-                {review.comment}
-              </p>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

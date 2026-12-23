@@ -2,18 +2,39 @@
 
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { dashboardApi } from "@/services/dashboardApi";
 
 export default function UserProfilePage() {
-  const [name, setName] = useState("Rafiqul Islam");
-  const [phone, setPhone] = useState("+880 1711-223344");
-  const [address, setAddress] = useState("House 12, Road 7, Dhanmondi, Dhaka");
-  const [profileImage, setProfileImage] = useState("");
+  const { user, refreshUser } = useAuth();
+  const [name, setName] = useState(user?.name ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [address, setAddress] = useState(user?.address ?? "");
+  const [profileImage, setProfileImage] = useState(user?.profileImage ?? "");
+  const [saving, setSaving] = useState(false);
 
-  function handleSave(event: FormEvent<HTMLFormElement>) {
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    toast.success("Profile changes saved (UI preview — connects to DB in Part C).");
+    setSaving(true);
+    try {
+      await dashboardApi.updateProfile({
+        name: name.trim(),
+        phone: phone.trim() || undefined,
+        address: address.trim() || undefined,
+        profileImage: profileImage.trim() || undefined,
+      });
+      await refreshUser();
+      toast.success("Profile updated successfully!");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not update profile."
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -37,6 +58,7 @@ export default function UserProfilePage() {
           </label>
           <Input
             id="u-name"
+            required
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="h-11 rounded-xl border-brand-border bg-white"
@@ -50,7 +72,7 @@ export default function UserProfilePage() {
           <Input
             id="u-email"
             disabled
-            value="rafiq@bechedaw.com"
+            value={user?.email ?? ""}
             className="h-11 rounded-xl border-brand-border bg-secondary/60"
           />
         </div>
@@ -95,9 +117,11 @@ export default function UserProfilePage() {
 
         <Button
           type="submit"
-          className="h-11 w-fit rounded-xl bg-brand-brown-dark px-6 text-sm font-bold text-white hover:bg-[#5c2c06]"
+          disabled={saving}
+          className="h-11 w-fit gap-2 rounded-xl bg-brand-brown-dark px-6 text-sm font-bold text-white hover:bg-[#5c2c06]"
         >
-          Save Changes
+          {saving ? <Spinner className="size-4" /> : null}
+          {saving ? "Saving..." : "Save Changes"}
         </Button>
       </form>
     </div>

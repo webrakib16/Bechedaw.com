@@ -30,9 +30,7 @@ export default function Footer() {
 
   function handleSubscribe(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    toast.success(
-      "Thanks for subscribing! Newsletter delivery will start once the backend is connected."
-    );
+    toast.success("Thanks for subscribing to Bechedaw.com updates!");
     setEmail("");
   }
 
@@ -202,8 +200,7 @@ export default function Footer() {
               </Button>
             </form>
             <p className="mt-3 text-xs leading-relaxed text-white/45">
-              UI preview — newsletter delivery will be connected with the
-              backend.
+              Weekly marketplace highlights and featured deals.
             </p>
           </div>
         </div>

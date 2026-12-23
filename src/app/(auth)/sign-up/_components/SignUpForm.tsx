@@ -139,7 +139,7 @@ export default function SignUpForm({
 
       toast.success(
         role === "seller"
-          ? "Account created! Seller accounts stay pending until approved."
+          ? "Account created! Your seller account is pending admin approval."
           : "Account created successfully! Welcome to Bechedaw.com."
       );
       router.push("/");
@@ -343,7 +343,7 @@ export default function SignUpForm({
         <GoogleButton
           onClick={() =>
             toast.info(
-              "Google sign-up will be connected once BetterAuth is set up."
+              "Google sign-up is not configured yet. Please register with email and password."
             )
           }
         />

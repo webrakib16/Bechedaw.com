@@ -44,7 +44,17 @@ export type Order = {
   amount: number;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
-  shippingAddress: string;
+  shippingAddress:
+    | string
+    | {
+        name?: string;
+        phone?: string;
+        address?: string;
+        city?: string;
+        state?: string;
+        postalCode?: string;
+        country?: string;
+      };
   createdAt: string;
   updatedAt: string;
 };

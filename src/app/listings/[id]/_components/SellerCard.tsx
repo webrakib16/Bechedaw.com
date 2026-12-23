@@ -17,21 +17,30 @@ export default function SellerCard({ seller }: { seller: Seller }) {
           <Store aria-hidden="true" className="size-4 text-brand-orange" />
           Seller Information
         </h2>
-        {seller.isSample ? (
-          <span className="rounded-full bg-secondary px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-brand-brown-dark">
-            Sample
-          </span>
-        ) : null}
       </div>
 
       <div className="mt-5 flex items-center gap-4">
-        <Image
-          src={seller.profileImage}
-          alt={seller.businessName}
-          width={60}
-          height={60}
-          className="size-[3.75rem] shrink-0 rounded-full object-cover ring-2 ring-brand-border"
-        />
+        {seller.profileImage ? (
+          <Image
+            src={seller.profileImage}
+            alt={seller.businessName}
+            width={60}
+            height={60}
+            className="size-[3.75rem] shrink-0 rounded-full object-cover ring-2 ring-brand-border"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="grid size-[3.75rem] shrink-0 place-items-center rounded-full bg-secondary text-base font-extrabold text-brand-brown-dark ring-2 ring-brand-border"
+          >
+            {seller.name
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part[0]?.toUpperCase() ?? "")
+              .join("") || "S"}
+          </span>
+        )}
         <div className="min-w-0">
           <p className="truncate text-base font-extrabold tracking-[-0.02em] text-foreground">
             {seller.businessName}

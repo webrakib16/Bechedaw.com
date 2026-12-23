@@ -33,11 +33,33 @@ export default function CheckoutForm({
   const [fullName, setFullName] = useState(user?.name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [address, setAddress] = useState(user?.address ?? "");
+  const [city, setCity] = useState("");
+  const [stateName, setStateName] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [country, setCountry] = useState("Bangladesh");
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!fullName.trim() || !phone.trim() || !address.trim()) {
+    const shippingAddress = {
+      name: fullName.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      city: city.trim(),
+      state: stateName.trim(),
+      postalCode: postalCode.trim(),
+      country: country.trim(),
+    };
+
+    if (
+      shippingAddress.name.length < 2 ||
+      shippingAddress.phone.length < 10 ||
+      shippingAddress.address.length < 5 ||
+      shippingAddress.city.length < 2 ||
+      shippingAddress.state.length < 2 ||
+      shippingAddress.postalCode.length < 3 ||
+      shippingAddress.country.length < 2
+    ) {
       toast.error("Please complete all shipping details.");
       return;
     }
@@ -54,7 +76,7 @@ export default function CheckoutForm({
         method: "POST",
         body: {
           listingId,
-          shippingAddress: `${fullName.trim()}, ${phone.trim()}, ${address.trim()}`,
+          shippingAddress,
         },
       });
       const orderId = orderRes.data._id ?? orderRes.data.id;
@@ -73,7 +95,7 @@ export default function CheckoutForm({
         }
       }
 
-      toast.success(`Order created for "${listingTitle}".`);
+      toast.success(`Order placed for "${listingTitle}". Redirecting to your orders...`);
       router.push("/dashboard/user/orders");
     } catch (error) {
       const message =
@@ -147,6 +169,73 @@ export default function CheckoutForm({
               placeholder="House, road, area, city..."
               className="w-full rounded-xl border border-brand-border bg-white px-3.5 py-3 text-sm text-foreground focus-visible:border-brand-brown focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/20"
             />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="co-city"
+                className="mb-1.5 block text-sm font-bold text-foreground"
+              >
+                City
+              </label>
+              <Input
+                id="co-city"
+                required
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="Dhaka"
+                className="h-11 rounded-xl border-brand-border bg-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="co-state"
+                className="mb-1.5 block text-sm font-bold text-foreground"
+              >
+                State / Division
+              </label>
+              <Input
+                id="co-state"
+                required
+                value={stateName}
+                onChange={(e) => setStateName(e.target.value)}
+                placeholder="Dhaka"
+                className="h-11 rounded-xl border-brand-border bg-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="co-postal"
+                className="mb-1.5 block text-sm font-bold text-foreground"
+              >
+                Postal Code
+              </label>
+              <Input
+                id="co-postal"
+                required
+                value={postalCode}
+                onChange={(e) => setPostalCode(e.target.value)}
+                placeholder="1207"
+                className="h-11 rounded-xl border-brand-border bg-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="co-country"
+                className="mb-1.5 block text-sm font-bold text-foreground"
+              >
+                Country
+              </label>
+              <Input
+                id="co-country"
+                required
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                placeholder="Bangladesh"
+                className="h-11 rounded-xl border-brand-border bg-white"
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-brand-brown-dark/25 bg-secondary/70 px-4 py-3.5">

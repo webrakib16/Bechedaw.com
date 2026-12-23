@@ -62,7 +62,6 @@ export async function apiFetch<T>(
   if (authToken && !requestHeaders.has("Authorization")) {
     requestHeaders.set("Authorization", `Bearer ${authToken}`);
   }
-
   const response = await fetch(`${API_URL}${path}`, {
     ...rest,
     headers: requestHeaders,

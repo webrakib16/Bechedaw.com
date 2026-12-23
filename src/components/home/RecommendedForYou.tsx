@@ -22,11 +22,17 @@ export default async function RecommendedForYou() {
           </Link>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {items.map((listing) => (
-            <CompactListingCard key={listing.id} listing={listing} />
-          ))}
-        </div>
+        {items.length === 0 ? (
+          <p className="mt-6 rounded-2xl border border-dashed border-brand-border bg-brand-cream/40 px-6 py-10 text-center text-sm text-muted-foreground">
+            No listings available yet.
+          </p>
+        ) : (
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {items.map((listing) => (
+              <CompactListingCard key={listing.id} listing={listing} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

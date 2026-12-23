@@ -5,59 +5,129 @@ import { CheckCircle2, Download, Star } from "lucide-react";
 import { toast } from "sonner";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
-import type { OrderStatus, PaymentStatus } from "@/types";
+import { Spinner } from "@/components/ui/spinner";
+import { dashboardApi, type ApiOrder } from "@/services/dashboardApi";
 
 export default function OrderActions({
   orderId,
-  initialStatus,
+  listingTitle,
+  amount,
   paymentStatus,
+  sellerName,
+  shippingAddress,
+  createdAt,
+  initialStatus,
+  onStatusChange,
 }: {
   orderId: string;
-  initialStatus: OrderStatus;
-  paymentStatus: PaymentStatus;
+  listingTitle: string;
+  amount: number;
+  paymentStatus: ApiOrder["paymentStatus"];
+  sellerName: string;
+  shippingAddress: string;
+  createdAt: string;
+  initialStatus: ApiOrder["status"];
+  onStatusChange?: (next: ApiOrder["status"]) => void;
 }) {
-  const [status, setStatus] = useState<OrderStatus>(initialStatus);
+  const [status, setStatus] = useState<ApiOrder["status"]>(initialStatus);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [reviewed, setReviewed] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  function markDelivered() {
-    setStatus("delivered");
-    toast.success(`Order ${orderId} marked as delivered!`);
+  const isPaid = paymentStatus === "paid" || paymentStatus === "completed";
+
+  function handleDownloadReceipt() {
+    const receiptText = [
+      "Bechedaw.com — Payment Receipt",
+      "--------------------------------",
+      `Order ID: ${orderId.slice(-8).toUpperCase()} (${orderId})`,
+      `Date: ${createdAt}`,
+      `Item: ${listingTitle}`,
+      `Seller: ${sellerName}`,
+      `Amount Paid: BDT ${amount.toLocaleString("en-US")}`,
+      `Payment Status: ${paymentStatus.toUpperCase()}`,
+      `Order Status: ${status.toUpperCase()}`,
+      `Shipping Address: ${shippingAddress}`,
+      "--------------------------------",
+      "Thank you for shopping on Bechedaw.com!",
+    ].join("\n");
+
+    const blob = new Blob([receiptText], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `bechedaw-receipt-${orderId.slice(-8).toUpperCase()}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success("Receipt downloaded.");
   }
 
-  function submitReview() {
+  async function markDelivered() {
+    setBusy(true);
+    try {
+      await dashboardApi.markOrderDelivered(orderId);
+      setStatus("delivered");
+      onStatusChange?.("delivered");
+      toast.success("Order marked as delivered!");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not update order status."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitReview() {
     if (!comment.trim()) {
       toast.error("Please write a short comment before submitting.");
       return;
     }
-    setReviewed(true);
-    toast.success("Thank you! Your review has been submitted.");
+    setBusy(true);
+    try {
+      await dashboardApi.createReview(orderId, rating, comment.trim());
+      setReviewed(true);
+      toast.success("Thank you! Your review has been submitted.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not submit review."
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <StatusBadge status={status} />
-        {status === "shipped" ? (
-          <Button
-            type="button"
-            onClick={markDelivered}
-            className="h-10 gap-2 rounded-xl bg-brand-brown-dark text-sm font-bold text-white hover:bg-[#5c2c06]"
-          >
-            <CheckCircle2 aria-hidden="true" className="size-4" />
-            Mark as Delivered
-          </Button>
-        ) : null}
-        {paymentStatus === "paid" ? (
+        {isPaid ? (
           <Button
             type="button"
             variant="outline"
-            onClick={() => toast.info("PDF receipt generation will connect in Part C.")}
-            className="h-10 gap-2 rounded-xl border-brand-border bg-white text-sm font-bold"
+            onClick={handleDownloadReceipt}
+            className="h-10 gap-2 rounded-xl border-brand-border bg-white text-sm font-bold text-brand-brown-dark hover:bg-secondary"
           >
             <Download aria-hidden="true" className="size-4" />
             Download Receipt
+          </Button>
+        ) : null}
+        {status === "shipped" ? (
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() => void markDelivered()}
+            className="h-10 gap-2 rounded-xl bg-brand-brown-dark text-sm font-bold text-white hover:bg-[#5c2c06]"
+          >
+            {busy ? (
+              <Spinner className="size-4" />
+            ) : (
+              <CheckCircle2 aria-hidden="true" className="size-4" />
+            )}
+            Mark as Delivered
           </Button>
         ) : null}
       </div>
@@ -80,7 +150,7 @@ export default function OrderActions({
                     type="button"
                     aria-label={`Rate ${star} stars`}
                     onClick={() => setRating(star)}
-                    className="p-1"
+                    className="cursor-pointer p-1"
                   >
                     <Star
                       aria-hidden="true"
@@ -102,9 +172,11 @@ export default function OrderActions({
               />
               <Button
                 type="button"
-                onClick={submitReview}
-                className="h-10 w-fit rounded-xl bg-brand-brown-dark px-5 text-sm font-bold text-white hover:bg-[#5c2c06]"
+                disabled={busy}
+                onClick={() => void submitReview()}
+                className="h-10 w-fit gap-2 rounded-xl bg-brand-brown-dark px-5 text-sm font-bold text-white hover:bg-[#5c2c06]"
               >
+                {busy ? <Spinner className="size-4" /> : null}
                 Submit Review
               </Button>
             </div>

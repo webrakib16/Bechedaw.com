@@ -16,8 +16,7 @@ export type PaginatedListings = {
 };
 
 /**
- * Single data contract for the whole frontend.
- * Part C: replace `mockProvider` with an API-backed provider; nothing else changes.
+ * Single data contract for the whole frontend (backed strictly by the Express API).
  */
 export interface MarketplaceProvider {
   getFeaturedListings(): Promise<ListingWithDetails[]>;

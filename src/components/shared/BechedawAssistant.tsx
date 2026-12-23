@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Send, X } from "lucide-react";
+import { ASSISTANT_OPEN_EVENT } from "@/lib/assistant";
 import { apiFetch } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,7 @@ export default function BechedawAssistant() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const messageCounter = useRef(0);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
@@ -65,12 +67,28 @@ export default function BechedawAssistant() {
     },
   ]);
 
+  useEffect(() => {
+    function handleAssistantOpen(event: Event) {
+      const detail = (event as CustomEvent<{ prompt?: string }>).detail;
+      setOpen(true);
+      if (detail?.prompt) setInput(detail.prompt);
+    }
+    window.addEventListener(ASSISTANT_OPEN_EVENT, handleAssistantOpen);
+    return () =>
+      window.removeEventListener(ASSISTANT_OPEN_EVENT, handleAssistantOpen);
+  }, []);
+
   async function sendMessage(text: string) {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
 
+    function nextMessageId(prefix: string) {
+      messageCounter.current += 1;
+      return `${prefix}-${messageCounter.current}`;
+    }
+
     const userMessage: ChatMessage = {
-      id: `user-${Date.now()}`,
+      id: nextMessageId("user"),
       role: "user",
       content: trimmed,
     };
@@ -93,7 +111,7 @@ export default function BechedawAssistant() {
       setMessages((prev) => [
         ...prev,
         {
-          id: `assistant-${Date.now()}`,
+          id: nextMessageId("assistant"),
           role: "assistant",
           content: res.data.reply,
           listings: res.data.suggestedListings,
@@ -107,7 +125,7 @@ export default function BechedawAssistant() {
       setMessages((prev) => [
         ...prev,
         {
-          id: `error-${Date.now()}`,
+          id: nextMessageId("error"),
           role: "assistant",
           content: message,
         },

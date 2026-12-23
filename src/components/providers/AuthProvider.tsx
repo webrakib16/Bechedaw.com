@@ -8,7 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { API_URL, apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
+import { apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
+import { authClient, fetchJwtToken } from "@/lib/auth";
 import type { UserRole } from "@/types";
 
 export type AuthUser = {
@@ -59,10 +60,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUser = useCallback(async () => {
     try {
       const stored = getStoredToken();
-      const res = await apiFetch<AuthUser>("/users/me", { token: stored });
+      const token = stored ?? (await fetchJwtToken());
+      if (!token) {
+        setUser(null);
+        setToken(null);
+        return;
+      }
+      if (token !== stored) setStoredToken(token);
+
+      const res = await apiFetch<AuthUser>("/users/me", { token });
       setUser(res.data);
-      setToken(stored);
+      setToken(token);
     } catch {
+      // Stored token may be expired — try issuing a fresh JWT from the session cookie.
+      try {
+        const fresh = await fetchJwtToken();
+        if (fresh) {
+          setStoredToken(fresh);
+          const res = await apiFetch<AuthUser>("/users/me", { token: fresh });
+          setUser(res.data);
+          setToken(fresh);
+          return;
+        }
+      } catch {
+        // Fall through to clearing auth state
+      }
+      setStoredToken(null);
       setUser(null);
       setToken(null);
     } finally {
@@ -81,10 +104,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token: null,
     });
 
-    if (res.data.token) {
-      setStoredToken(res.data.token);
-      setToken(res.data.token);
-    }
+    const jwt = res.data.token ?? (await fetchJwtToken());
+    setStoredToken(jwt ?? null);
+    setToken(jwt ?? null);
     setUser(res.data.user);
     return res.data.user;
   }, []);
@@ -96,20 +118,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token: null,
     });
 
-    if (res.data.token) {
-      setStoredToken(res.data.token);
-      setToken(res.data.token);
-    }
+    const jwt = res.data.token ?? (await fetchJwtToken());
+    setStoredToken(jwt ?? null);
+    setToken(jwt ?? null);
     setUser(res.data.user);
     return res.data.user;
   }, []);
 
   const logout = useCallback(async () => {
     try {
-      await fetch(`${API_URL}/auth/sign-out`, {
-        method: "POST",
-        credentials: "include",
-      });
+      await authClient.signOut();
     } catch {
       // Ignore network errors when clearing local session
     }

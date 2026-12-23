@@ -6,5 +6,4 @@ export type Category = {
   image: string;
   isActive: boolean;
   createdAt: string;
-  isSample?: boolean;
 };

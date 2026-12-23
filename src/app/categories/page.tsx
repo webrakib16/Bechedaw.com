@@ -13,7 +13,7 @@ import { getAllListings } from "@/services/listings.service";
 export const metadata: Metadata = {
   title: "Categories — Bechedaw.com",
   description:
-    "Browse all marketplace categories including electronics, furniture, vehicles, books, fashion and home appliances.",
+    "Browse all marketplace categories including electronics, fashion, furniture, sports, music, toys, beauty and more.",
 };
 
 export default async function CategoriesPage() {

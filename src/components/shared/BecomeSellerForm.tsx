@@ -1,36 +1,83 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { FileCheck2, ShieldCheck } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { FileCheck2, ShieldCheck, XCircle } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { dashboardApi, type ApiSellerApplication } from "@/services/dashboardApi";
 
-type BecomeSellerFormProps = {
-  existingStatus?: "pending" | "approved" | "rejected" | null;
-};
-
-export default function BecomeSellerForm({
-  existingStatus = null,
-}: BecomeSellerFormProps) {
+export default function BecomeSellerForm() {
+  const router = useRouter();
+  const { user } = useAuth();
   const [businessName, setBusinessName] = useState("");
   const [description, setDescription] = useState("");
   const [nidDocument, setNidDocument] = useState("");
-  const [submitted, setSubmitted] = useState(existingStatus === "pending");
+  const [existing, setExisting] = useState<ApiSellerApplication | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!businessName.trim() || !description.trim() || !nidDocument.trim()) {
-      toast.error("Please fill in all required seller application fields.");
+  useEffect(() => {
+    if (!user) {
+      setLoading(false);
       return;
     }
-    setSubmitted(true);
-    toast.success(
-      "Seller application submitted! An admin will review it soon."
+    dashboardApi
+      .getMySellerApplication()
+      .then((app) => {
+        setExisting(app);
+        if (app?.status === "approved" || user.isSellerApproved) {
+          router.replace("/dashboard/seller");
+        }
+      })
+      .catch(() => {
+        // Ignore when user has no application yet
+      })
+      .finally(() => setLoading(false));
+  }, [user, router]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user) {
+      toast.error("Please log in first to apply as a seller.");
+      router.push("/sign-in");
+      return;
+    }
+    if (!businessName.trim() || description.trim().length < 10) {
+      toast.error("Please enter a business name and at least 10 characters of description.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const app = await dashboardApi.submitSellerApplication({
+        businessName: businessName.trim(),
+        businessDescription: description.trim(),
+        ...(nidDocument.trim() ? { nidOrDocument: nidDocument.trim() } : {}),
+      });
+      setExisting(app);
+      toast.success("Seller application submitted! An admin will review it soon.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not submit application."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center rounded-2xl border border-brand-border/80 bg-white p-12">
+        <Spinner className="size-6 text-brand-brown-dark" />
+      </div>
     );
   }
 
-  if (submitted) {
+  if (existing?.status === "pending") {
     return (
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 sm:p-8">
         <span className="grid size-12 place-items-center rounded-2xl bg-amber-100 text-amber-800">
@@ -40,10 +87,36 @@ export default function BecomeSellerForm({
           Application Pending Review
         </h2>
         <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
-          Your seller application has been received and is awaiting admin
-          approval. Once approved, you will get full access to the Seller
-          Dashboard and listing creation tools.
+          Your application for <strong>{existing.businessName}</strong> is
+          awaiting admin approval. Once approved, you will get full access to
+          the Seller Dashboard.
         </p>
+      </div>
+    );
+  }
+
+  if (existing?.status === "rejected") {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
+          <span className="grid size-10 place-items-center rounded-xl bg-red-100 text-red-700">
+            <XCircle aria-hidden="true" className="size-5" />
+          </span>
+          <h2 className="mt-3 text-lg font-extrabold text-foreground">
+            Previous Application Rejected
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You can update your business details below and submit a new application.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setExisting(null)}
+          className="rounded-xl border-brand-border font-bold"
+        >
+          Apply Again
+        </Button>
       </div>
     );
   }
@@ -96,7 +169,6 @@ export default function BecomeSellerForm({
         </label>
         <Input
           id="biz-nid"
-          required
           value={nidDocument}
           onChange={(e) => setNidDocument(e.target.value)}
           placeholder="e.g. NID-1995-2691234567 or link to document"
@@ -106,9 +178,11 @@ export default function BecomeSellerForm({
 
       <Button
         type="submit"
-        className="h-12 w-full rounded-xl bg-brand-brown-dark text-sm font-bold text-white hover:bg-[#5c2c06] sm:w-fit sm:px-8"
+        disabled={submitting}
+        className="h-12 w-full gap-2 rounded-xl bg-brand-brown-dark text-sm font-bold text-white hover:bg-[#5c2c06] sm:w-fit sm:px-8"
       >
-        Submit Seller Application
+        {submitting ? <Spinner className="size-4" /> : null}
+        {submitting ? "Submitting..." : "Submit Seller Application"}
       </Button>
     </form>
   );

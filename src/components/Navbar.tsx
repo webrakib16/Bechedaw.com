@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -35,6 +35,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { API_URL } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 export type NavbarUserRole = "user" | "seller" | "admin";
@@ -62,14 +63,10 @@ const navLinks = [
   { label: "Contact", href: "/contact" },
 ] as const;
 
-const quickCategories = [
-  { label: "Electronics", slug: "electronics" },
-  { label: "Furniture", slug: "furniture" },
-  { label: "Vehicles", slug: "vehicles" },
-  { label: "Books", slug: "books" },
-  { label: "Fashion", slug: "fashion" },
-  { label: "Home Appliances", slug: "home-appliances" },
-] as const;
+type NavCategory = {
+  label: string;
+  slug: string;
+};
 
 const dashboardHrefByRole: Record<NavbarUserRole, string> = {
   admin: "/dashboard/admin",
@@ -228,7 +225,7 @@ function AccountMenuContent({
       <DropdownMenuSeparator className="my-1 bg-brand-border/70" />
       {accountLinks.map((item) => (
         <DropdownMenuItem
-          key={item.href}
+          key={`${item.label}-${item.href}`}
           asChild
           className="gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground/85 focus:bg-secondary focus:text-foreground"
         >
@@ -253,9 +250,31 @@ function AccountMenuContent({
 
 export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [categories, setCategories] = useState<NavCategory[]>([]);
   const pathname = usePathname();
   const router = useRouter();
   const { user: authUser, logout } = useAuth();
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_URL}/categories?isActive=true&limit=20`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { success?: boolean; data?: { items?: { name: string; slug: string }[] } } | null) => {
+        if (!active || !json?.success || !Array.isArray(json.data?.items)) return;
+        setCategories(
+          json.data.items.map((item) => ({
+            label: item.name,
+            slug: item.slug,
+          }))
+        );
+      })
+      .catch(() => {
+        // Leave empty if backend is unreachable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const user: NavbarUser | null =
     userProp !== undefined
@@ -325,12 +344,26 @@ export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
           {user ? (
             <div className="hidden items-center xl:flex">
               <div className="flex items-center gap-5">
+                <Link
+                  href={
+                    user.role === "user"
+                      ? "/dashboard/user"
+                      : dashboardHrefByRole[user.role]
+                  }
+                  className="flex flex-col items-center gap-1 rounded-xl px-1.5 py-1 text-foreground/85 transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                >
+                  <Heart aria-hidden="true" className="size-5" strokeWidth={1.9} />
+                  <span className="text-[0.72rem] font-semibold leading-none tracking-[0.01em]">
+                    Wishlist
+                  </span>
+                </Link>
+
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
                       aria-label={`Open account menu for ${user.name}`}
-                      className="group flex flex-col items-center gap-1 rounded-xl px-1.5 py-1 text-foreground transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                      className="group flex cursor-pointer flex-col items-center gap-1 rounded-xl px-1.5 py-1 text-foreground transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
                     >
                       <UserAvatar user={user} className="size-6" />
                       <span className="text-[0.72rem] font-semibold leading-none tracking-[0.01em]">
@@ -351,33 +384,17 @@ export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
                   </DropdownMenuContent>
                 </DropdownMenu>
 
-                <Link
-                  href={
-                    user.role === "user"
-                      ? "/dashboard/user"
-                      : dashboardHrefByRole[user.role]
-                  }
-                  className="flex flex-col items-center gap-1 rounded-xl px-1.5 py-1 text-foreground/85 transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  aria-label="Logout"
+                  className="flex cursor-pointer flex-col items-center gap-1 rounded-xl px-1.5 py-1 text-red-600 transition-colors hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                 >
-                  <Heart aria-hidden="true" className="size-5" strokeWidth={1.9} />
+                  <LogOut aria-hidden="true" className="size-5" strokeWidth={1.9} />
                   <span className="text-[0.72rem] font-semibold leading-none tracking-[0.01em]">
-                    Wishlist
+                    Logout
                   </span>
-                </Link>
-
-                <Link
-                  href={ordersHrefByRole[user.role]}
-                  className="flex flex-col items-center gap-1 rounded-xl px-1.5 py-1 text-foreground/85 transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
-                >
-                  <ShoppingCart
-                    aria-hidden="true"
-                    className="size-5"
-                    strokeWidth={1.9}
-                  />
-                  <span className="text-[0.72rem] font-semibold leading-none tracking-[0.01em]">
-                    Cart
-                  </span>
-                </Link>
+                </button>
               </div>
             </div>
           ) : (
@@ -505,7 +522,7 @@ export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
 
                   {accountLinks.map((item) => (
                     <Link
-                      key={item.href}
+                      key={`${item.label}-${item.href}`}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-foreground"
@@ -569,15 +586,24 @@ export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
               sideOffset={8}
               className="w-56 rounded-2xl border border-brand-border bg-white p-2 shadow-[0_24px_50px_-24px_rgba(111,53,7,0.35)]"
             >
-              {quickCategories.map((cat) => (
+              {categories.length === 0 ? (
                 <DropdownMenuItem
-                  key={cat.slug}
-                  asChild
-                  className="rounded-xl px-3 py-2 text-sm font-medium text-foreground/85 focus:bg-secondary focus:text-foreground"
+                  disabled
+                  className="rounded-xl px-3 py-2 text-xs text-muted-foreground"
                 >
-                  <Link href={`/browse?category=${cat.slug}`}>{cat.label}</Link>
+                  No categories yet
                 </DropdownMenuItem>
-              ))}
+              ) : (
+                categories.map((cat) => (
+                  <DropdownMenuItem
+                    key={cat.slug}
+                    asChild
+                    className="rounded-xl px-3 py-2 text-sm font-medium text-foreground/85 focus:bg-secondary focus:text-foreground"
+                  >
+                    <Link href={`/browse?category=${cat.slug}`}>{cat.label}</Link>
+                  </DropdownMenuItem>
+                ))
+              )}
               <DropdownMenuSeparator className="my-1 bg-brand-border/70" />
               <DropdownMenuItem
                 asChild
@@ -607,6 +633,20 @@ export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
                 </Link>
               );
             })}
+
+            {user ? (
+              <Link
+                href={ordersHrefByRole[user.role]}
+                className="inline-flex items-center gap-1.5 py-3 text-[0.92rem] font-semibold tracking-[-0.01em] text-foreground/85 transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange rounded-lg"
+              >
+                <ShoppingCart
+                  aria-hidden="true"
+                  className="size-4.5"
+                  strokeWidth={2}
+                />
+                <span>Cart</span>
+              </Link>
+            ) : null}
           </nav>
         </div>
       </div>

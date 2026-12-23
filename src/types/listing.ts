@@ -25,7 +25,6 @@ export type Listing = {
   views: number;
   createdAt: string;
   updatedAt: string;
-  isSample?: boolean;
 };
 
 export type ListingWithDetails = Listing & {

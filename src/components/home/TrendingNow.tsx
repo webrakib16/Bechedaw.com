@@ -45,11 +45,17 @@ export default async function TrendingNow() {
           </Link>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {items.map((listing) => (
-            <CompactListingCard key={listing.id} listing={listing} />
-          ))}
-        </div>
+        {items.length === 0 ? (
+          <p className="mt-6 rounded-2xl border border-dashed border-brand-border bg-brand-cream/40 px-6 py-10 text-center text-sm text-muted-foreground">
+            No trending listings yet.
+          </p>
+        ) : (
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {items.map((listing) => (
+              <CompactListingCard key={listing.id} listing={listing} />
+            ))}
+          </div>
+        )}
 
         {/* Service / Trust Strip */}
         <div className="mt-10 rounded-2xl bg-secondary/55 px-4 py-5 sm:px-8">

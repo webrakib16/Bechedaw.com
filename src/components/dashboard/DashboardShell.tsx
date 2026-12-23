@@ -267,25 +267,9 @@ export default function DashboardShell({
               </SheetContent>
             </Sheet>
 
-            <div className="hidden sm:flex sm:items-center sm:gap-2">
-              <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted-foreground">
-                Switch preview:
-              </span>
-              {(["user", "seller", "admin"] as const).map((r) => (
-                <Link
-                  key={r}
-                  href={`/dashboard/${r}`}
-                  className={cn(
-                    "rounded-full px-2.5 py-1 text-[0.7rem] font-bold capitalize transition-colors",
-                    role === r
-                      ? "bg-brand-orange/20 text-brand-brown-dark"
-                      : "bg-secondary text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {r}
-                </Link>
-              ))}
-            </div>
+            <span className="hidden text-xs font-extrabold uppercase tracking-[0.12em] text-brand-brown-dark sm:inline">
+              {roleLabel}
+            </span>
           </div>
 
           <div className="flex items-center gap-3">

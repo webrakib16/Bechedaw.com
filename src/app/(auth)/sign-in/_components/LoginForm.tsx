@@ -64,9 +64,9 @@ export default function LoginForm() {
     setSubmitting(true);
 
     try {
-      await login(email.trim(), password);
-      toast.success("Welcome back! Redirecting to home page...");
-      router.push("/");
+      const loggedInUser = await login(email.trim(), password);
+      toast.success("Logged in successfully. Welcome back!");
+      router.push(loggedInUser.role === "admin" ? "/dashboard/admin" : "/");
     } catch (error) {
       const message =
         error instanceof Error
@@ -182,7 +182,7 @@ export default function LoginForm() {
         <GoogleButton
           onClick={() =>
             toast.info(
-              "Google login will be connected once BetterAuth is set up."
+              "Google sign-in is not configured yet. Please log in with email and password."
             )
           }
         />

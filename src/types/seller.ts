@@ -9,5 +9,4 @@ export type Seller = {
   location: string;
   sellerStatus: SellerStatus;
   memberSince: string;
-  isSample?: boolean;
 };

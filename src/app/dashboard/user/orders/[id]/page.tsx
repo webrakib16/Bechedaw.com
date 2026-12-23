@@ -1,25 +1,83 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, MapPin, User } from "lucide-react";
+import { toast } from "sonner";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { formatDate, formatPrice } from "@/lib/format";
-import { getMockOrderById } from "@/services/dashboard.service";
+import {
+  dashboardApi,
+  formatShippingAddress,
+  getId,
+  getOrderListingImage,
+  getOrderListingTitle,
+  getPersonName,
+  type ApiOrder,
+} from "@/services/dashboardApi";
 import OrderActions from "./_components/OrderActions";
 
 const steps = ["pending", "confirmed", "shipped", "delivered"] as const;
 
-export default async function UserOrderDetailsPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const order = getMockOrderById(id);
+export default function UserOrderDetailsPage() {
+  const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const id = params?.id ?? "";
+  const sessionId = searchParams.get("session_id");
 
-  if (!order) notFound();
+  const [order, setOrder] = useState<ApiOrder | null>(null);
+  const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    if (!id) return;
+
+    async function load() {
+      try {
+        if (sessionId) {
+          await dashboardApi.verifyStripeSession(sessionId).catch(() => null);
+        }
+        const fetched = await dashboardApi.getOrderById(id);
+        setOrder(fetched);
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Could not load order details."
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    void load();
+  }, [id, sessionId]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Spinner className="size-7 text-brand-brown-dark" />
+      </div>
+    );
+  }
+
+  if (!order) {
+    return (
+      <div className="rounded-2xl border border-brand-border bg-white p-8 text-center">
+        <p className="text-sm font-bold text-foreground">Order not found.</p>
+        <Link
+          href="/dashboard/user/orders"
+          className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-brand-brown-dark hover:underline"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Back to My Orders
+        </Link>
+      </div>
+    );
+  }
+
+  const orderId = getId(order);
   const currentIndex = steps.indexOf(order.status as (typeof steps)[number]);
 
   return (
@@ -38,8 +96,8 @@ export default async function UserOrderDetailsPage({
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
               Order ID
             </p>
-            <h1 className="mt-1 font-sans text-2xl font-extrabold text-foreground">
-              {order.id}
+            <h1 className="mt-1 font-mono text-xl font-extrabold text-foreground sm:text-2xl">
+              {orderId.slice(-8).toUpperCase()}
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
               Placed on {formatDate(order.createdAt)}
@@ -75,8 +133,8 @@ export default async function UserOrderDetailsPage({
         <div className="flex flex-col gap-5 sm:flex-row">
           <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl bg-secondary sm:w-36">
             <Image
-              src={order.listingImage}
-              alt={order.listingTitle}
+              src={getOrderListingImage(order)}
+              alt={getOrderListingTitle(order)}
               fill
               sizes="144px"
               className="object-cover"
@@ -84,18 +142,18 @@ export default async function UserOrderDetailsPage({
           </div>
           <div className="min-w-0 flex-1 space-y-2">
             <h2 className="text-lg font-extrabold text-foreground">
-              {order.listingTitle}
+              {getOrderListingTitle(order)}
             </h2>
             <p className="text-xl font-extrabold text-brand-brown-dark">
               {formatPrice(order.amount)}
             </p>
             <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
               <User aria-hidden="true" className="size-4 text-brand-orange" />
-              Seller: {order.sellerName}
+              Seller: {getPersonName(order.sellerId, "Seller")}
             </p>
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <MapPin aria-hidden="true" className="size-4 shrink-0 text-brand-orange" />
-              {order.shippingAddress}
+              {formatShippingAddress(order.shippingAddress)}
             </p>
           </div>
         </div>
@@ -103,9 +161,17 @@ export default async function UserOrderDetailsPage({
         <Separator className="my-6 bg-brand-border/70" />
 
         <OrderActions
-          orderId={order.id}
-          initialStatus={order.status}
+          orderId={orderId}
+          listingTitle={getOrderListingTitle(order)}
+          amount={order.amount}
           paymentStatus={order.paymentStatus}
+          sellerName={getPersonName(order.sellerId, "Seller")}
+          shippingAddress={formatShippingAddress(order.shippingAddress)}
+          createdAt={formatDate(order.createdAt)}
+          initialStatus={order.status}
+          onStatusChange={(status) =>
+            setOrder((prev) => (prev ? { ...prev, status } : prev))
+          }
         />
       </div>
     </div>

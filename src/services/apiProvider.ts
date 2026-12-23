@@ -1,5 +1,4 @@
 import { API_URL } from "@/lib/api";
-import { mockProvider } from "@/data/mock";
 import type { MarketplaceProvider, PaginatedListings } from "./provider";
 import type {
   Category,
@@ -7,7 +6,6 @@ import type {
   ListingQuery,
   ListingStatus,
   ListingWithDetails,
-  Seller,
   Testimonial,
 } from "@/types";
 
@@ -66,11 +64,10 @@ type RawTestimonial = {
   };
 };
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=80";
+const FALLBACK_IMAGE = "/images/bechedaw-logo.png";
 
 function mapCategory(raw: RawCategory): Category {
-  const id = raw._id ?? raw.id ?? "unknown";
+  const id = raw._id ?? raw.id ?? "";
   return {
     id,
     name: raw.name,
@@ -82,7 +79,7 @@ function mapCategory(raw: RawCategory): Category {
   };
 }
 
-function mapSeller(raw: RawSeller | string, location: string): Seller {
+function mapSeller(raw: RawSeller | string, location: string) {
   if (typeof raw === "string") {
     return {
       id: raw,
@@ -91,18 +88,18 @@ function mapSeller(raw: RawSeller | string, location: string): Seller {
       businessDescription: "",
       profileImage: "",
       location,
-      sellerStatus: "approved",
+      sellerStatus: "approved" as const,
       memberSince: new Date().toISOString(),
     };
   }
   return {
-    id: raw._id ?? raw.id ?? "seller",
+    id: raw._id ?? raw.id ?? "",
     name: raw.name ?? "Verified Seller",
     businessName: raw.businessName ?? raw.name ?? "Bechedaw Seller",
     businessDescription: raw.businessDescription ?? "",
     profileImage: raw.profileImage ?? raw.avatar ?? "",
     location: raw.location ?? location,
-    sellerStatus: raw.sellerStatus ?? "approved",
+    sellerStatus: raw.sellerStatus ?? ("approved" as const),
     memberSince: raw.createdAt ?? new Date().toISOString(),
   };
 }
@@ -111,14 +108,14 @@ function mapListing(raw: RawListing): ListingWithDetails {
   const category =
     typeof raw.categoryId === "string"
       ? {
-          id: raw.categoryId,
-          name: "General",
-          slug: "general",
-          description: "",
-          image: FALLBACK_IMAGE,
-          isActive: true,
-          createdAt: new Date().toISOString(),
-        }
+        id: raw.categoryId,
+        name: "General",
+        slug: "general",
+        description: "",
+        image: FALLBACK_IMAGE,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+      }
       : mapCategory(raw.categoryId);
 
   return {
@@ -130,7 +127,10 @@ function mapListing(raw: RawListing): ListingWithDetails {
     categoryId: category.id,
     condition: raw.condition,
     location: raw.location,
-    sellerId: typeof raw.sellerId === "string" ? raw.sellerId : raw.sellerId._id ?? raw.sellerId.id ?? "",
+    sellerId:
+      typeof raw.sellerId === "string"
+        ? raw.sellerId
+        : (raw.sellerId._id ?? raw.sellerId.id ?? ""),
     status: raw.status,
     isFeatured: Boolean(raw.isFeatured),
     views: raw.views ?? 0,
@@ -144,7 +144,7 @@ function mapListing(raw: RawListing): ListingWithDetails {
 async function fetchJson<T>(path: string): Promise<T | null> {
   try {
     const res = await fetch(`${API_URL}${path}`, {
-      next: { revalidate: 30 },
+      cache: "no-store",
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { success?: boolean; data?: T };
@@ -155,20 +155,21 @@ async function fetchJson<T>(path: string): Promise<T | null> {
 }
 
 /**
- * Live API provider connected to the Express + MongoDB backend.
- * Falls back to static mock data only if the backend server is unreachable
- * so the UI never crashes during local previews.
+ * Live API provider connected strictly to the Express + MongoDB backend.
+ * No mock/dummy fallback — returns empty arrays or null when there is no real data.
  */
 export const apiProvider: MarketplaceProvider = {
   async getFeaturedListings() {
-    const data = await fetchJson<RawListing[]>("/listings/featured");
-    if (!data || data.length === 0) return mockProvider.getFeaturedListings();
-    return data.map(mapListing);
+    const data = await fetchJson<{ items: RawListing[] }>(
+      "/listings?sort=newest&limit=9"
+    );
+    if (!data?.items || data.items.length === 0) return [];
+    return data.items.slice(0, 9).map(mapListing);
   },
 
   async getAllListings() {
     const data = await fetchJson<{ items: RawListing[] }>("/listings?limit=50");
-    if (!data?.items || data.items.length === 0) return mockProvider.getAllListings();
+    if (!data?.items || data.items.length === 0) return [];
     return data.items.map(mapListing);
   },
 
@@ -190,14 +191,22 @@ export const apiProvider: MarketplaceProvider = {
       params.set("sort", sortMap[query.sort] ?? "newest");
     }
     params.set("page", String(query.page ?? 1));
-    params.set("limit", String(query.limit ?? 6));
+    params.set("limit", String(query.limit ?? 12));
 
     const data = await fetchJson<{
       items: RawListing[];
       pagination: { page: number; limit: number; total: number; totalPages: number };
     }>(`/listings?${params.toString()}`);
 
-    if (!data?.items) return mockProvider.searchListings(query);
+    if (!data?.items) {
+      return {
+        items: [],
+        total: 0,
+        page: query.page ?? 1,
+        totalPages: 1,
+        limit: query.limit ?? 12,
+      };
+    }
 
     return {
       items: data.items.map(mapListing),
@@ -210,23 +219,23 @@ export const apiProvider: MarketplaceProvider = {
 
   async getListingById(id: string) {
     const data = await fetchJson<RawListing>(`/listings/${encodeURIComponent(id)}`);
-    if (!data) return mockProvider.getListingById(id);
+    if (!data) return null;
     return mapListing(data);
   },
 
   async getPopularCategories() {
     const data = await fetchJson<{ items: RawCategory[] }>("/categories?isActive=true");
-    if (!data?.items || data.items.length === 0) return mockProvider.getPopularCategories();
+    if (!data?.items || data.items.length === 0) return [];
     return data.items.map(mapCategory);
   },
 
-  async getSellerById(id: string) {
-    return mockProvider.getSellerById(id);
+  async getSellerById() {
+    return null;
   },
 
   async getTestimonials(): Promise<Testimonial[]> {
     const data = await fetchJson<RawTestimonial[]>("/testimonials");
-    if (!data || data.length === 0) return mockProvider.getTestimonials();
+    if (!data || data.length === 0) return [];
     return data.map((item, idx) => ({
       id: item._id ?? item.id ?? `t-${idx}`,
       authorName: item.user?.name ?? "Community Member",

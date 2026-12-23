@@ -26,8 +26,8 @@ export default function UserDashboardLayout({
       <DashboardShell
         role="user"
         roleLabel="Buyer Dashboard"
-        userName="Rafiqul Islam"
-        userEmail="rafiq@bechedaw.com"
+        userName="Buyer Account"
+        userEmail=""
         navItems={userNavItems}
       >
         {children}

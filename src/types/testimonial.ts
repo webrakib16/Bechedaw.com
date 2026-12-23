@@ -5,5 +5,4 @@ export type Testimonial = {
   avatar: string;
   rating: number;
   comment: string;
-  isSample?: boolean;
 };
