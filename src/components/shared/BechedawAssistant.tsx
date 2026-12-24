@@ -93,10 +93,16 @@ export default function BechedawAssistant() {
       content: trimmed,
     };
 
-    const history = messages.map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
+    const history = messages
+      .filter(
+        (message) =>
+          message.id !== "welcome" && !message.id.startsWith("error")
+      )
+      .slice(-20)
+      .map((message) => ({
+        role: message.role,
+        content: message.content,
+      }));
 
     setMessages((prev) => [...prev, userMessage]);
     setInput("");

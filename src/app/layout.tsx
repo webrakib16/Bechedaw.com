@@ -2,6 +2,8 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/components/providers/AuthProvider";
+import { CartProvider } from "@/components/providers/CartProvider";
+import { WishlistProvider } from "@/components/providers/WishlistProvider";
 import BechedawAssistant from "@/components/shared/BechedawAssistant";
 import "./globals.css";
 
@@ -25,9 +27,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="flex min-h-full flex-col bg-background font-sans text-foreground"
       >
         <AuthProvider>
-          {children}
-          <BechedawAssistant />
-          <Toaster theme="light" position="top-right" richColors />
+          <WishlistProvider>
+            <CartProvider>
+              {children}
+              <BechedawAssistant />
+              <Toaster theme="light" position="top-right" richColors />
+            </CartProvider>
+          </WishlistProvider>
         </AuthProvider>
       </body>
     </html>

@@ -20,6 +20,7 @@ import {
   ShoppingBag,
   Sparkles,
   Store,
+  Wallet,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -52,6 +53,7 @@ const sellerNavItems: SellerNavItem[] = [
     icon: PlusCircle,
   },
   { label: "My Sales", href: "/dashboard/seller/sales", icon: ShoppingBag },
+  { label: "Payments", href: "/dashboard/seller/payments", icon: Wallet },
   {
     label: "My Purchases",
     href: "/dashboard/seller/purchases",
@@ -105,6 +107,12 @@ function getPageMeta(pathname: string) {
     return {
       title: "My Sales",
       subtitle: "Track orders received for your listings",
+    };
+  }
+  if (pathname === "/dashboard/seller/payments") {
+    return {
+      title: "Payment History",
+      subtitle: "Stripe payments received for your sales and made for your purchases",
     };
   }
   if (pathname === "/dashboard/seller/purchases") {

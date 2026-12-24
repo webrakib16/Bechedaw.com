@@ -59,6 +59,7 @@ export default function SellerPurchaseDetailsPage() {
   const searchParams = useSearchParams();
   const id = params?.id ?? "";
   const sessionId = searchParams.get("session_id");
+  const paymentResult = searchParams.get("payment");
   const { user } = useAuth();
 
   const [order, setOrder] = useState<ApiOrder | null>(null);
@@ -84,6 +85,13 @@ export default function SellerPurchaseDetailsPage() {
         setExistingReview(
           reviews.find((review) => String(review.orderId) === id) ?? null
         );
+        if (paymentResult === "failed") {
+          toast.error(
+            "Payment was not completed. You can retry checkout from your order."
+          );
+        } else if (paymentResult === "cancelled") {
+          toast.error("Payment was cancelled. No charge was made.");
+        }
       })
       .catch((cause) => {
         if (!active) return;
@@ -101,7 +109,7 @@ export default function SellerPurchaseDetailsPage() {
     return () => {
       active = false;
     };
-  }, [id, sessionId, reloadKey]);
+  }, [id, sessionId, paymentResult, reloadKey]);
 
   function retryLoad() {
     setLoading(true);

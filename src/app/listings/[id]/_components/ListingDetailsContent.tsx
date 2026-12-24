@@ -7,11 +7,15 @@ import {
   CalendarDays,
   ChevronRight,
   Eye,
+  Heart,
   LockKeyhole,
   MapPin,
+  ShoppingCart,
 } from "lucide-react";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import { useCart } from "@/components/providers/CartProvider";
+import { useWishlist } from "@/components/providers/WishlistProvider";
 import BackButton from "@/components/shared/BackButton";
 import ConditionBadge from "@/components/shared/ConditionBadge";
 import { Button } from "@/components/ui/button";
@@ -28,10 +32,34 @@ import SellerCard from "./SellerCard";
 
 export default function ListingDetailsContent({ id }: { id: string }) {
   const router = useRouter();
+  const { isFavorite, toggleFavorite } = useWishlist();
+  const { isInCart, addToCart } = useCart();
+  const [wishlistBusy, setWishlistBusy] = useState(false);
+  const [cartBusy, setCartBusy] = useState(false);
   const [listing, setListing] = useState<ListingWithDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  async function handleWishlist() {
+    if (!listing || wishlistBusy) return;
+    setWishlistBusy(true);
+    try {
+      await toggleFavorite(listing);
+    } finally {
+      setWishlistBusy(false);
+    }
+  }
+
+  async function handleAddToCart() {
+    if (!listing || cartBusy) return;
+    setCartBusy(true);
+    try {
+      await addToCart(listing);
+    } finally {
+      setCartBusy(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -235,11 +263,42 @@ export default function ListingDetailsContent({ id }: { id: string }) {
                   {listing.description}
                 </p>
 
-                <div className="mt-6">
+                <div className="mt-6 grid gap-3">
                   <BuyNowButton id={listing.id} title={listing.title} />
-                  <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void handleAddToCart()}
+                      disabled={cartBusy}
+                      className="h-11 rounded-xl border-brand-border bg-white text-sm font-bold text-brand-brown-dark hover:bg-secondary"
+                    >
+                      <ShoppingCart aria-hidden="true" className="size-4" />
+                      {isInCart(listing.id) ? "Added to Cart" : "Add to Cart"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void handleWishlist()}
+                      disabled={wishlistBusy}
+                      className="h-11 rounded-xl border-brand-border bg-white text-sm font-bold text-brand-brown-dark hover:bg-secondary"
+                    >
+                      <Heart
+                        aria-hidden="true"
+                        className={`size-4 ${
+                          isFavorite(listing.id)
+                            ? "fill-brand-orange text-brand-orange"
+                            : ""
+                        }`}
+                      />
+                      {isFavorite(listing.id)
+                        ? "Saved to Wishlist"
+                        : "Add to Wishlist"}
+                    </Button>
+                  </div>
+                  <p className="mt-1 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
                     <LockKeyhole aria-hidden="true" className="size-3.5" />
-                    Secure checkout — payments will be enabled in Phase 2.
+                    Secure checkout with Stripe — payments are verified server-side.
                   </p>
                 </div>
               </section>

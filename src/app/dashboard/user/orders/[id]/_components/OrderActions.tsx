@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Download, Star } from "lucide-react";
+import { CheckCircle2, CreditCard, Download, Star } from "lucide-react";
 import { toast } from "sonner";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { ApiError, apiFetch } from "@/lib/api";
 import { dashboardApi, type ApiOrder } from "@/services/dashboardApi";
 
 export default function OrderActions({
@@ -34,8 +35,41 @@ export default function OrderActions({
   const [comment, setComment] = useState("");
   const [reviewed, setReviewed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
 
   const isPaid = paymentStatus === "paid" || paymentStatus === "completed";
+  const canRetryPayment =
+    !isPaid && status !== "cancelled" && status !== "refunded";
+
+  async function retryPayment() {
+    setPaying(true);
+    try {
+      const response = await apiFetch<{ url?: string; sessionId?: string }>(
+        "/payments/checkout-session",
+        {
+          method: "POST",
+          body: { orderId },
+        }
+      );
+      if (response.data.url) {
+        window.location.href = response.data.url;
+        return;
+      }
+      toast.error("Could not start checkout. Please try again.");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        toast.error("Your session expired. Please log in again.");
+      } else {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Could not start Stripe checkout."
+        );
+      }
+    } finally {
+      setPaying(false);
+    }
+  }
 
   function handleDownloadReceipt() {
     const receiptText = [
@@ -104,6 +138,21 @@ export default function OrderActions({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <StatusBadge status={status} />
+        {canRetryPayment ? (
+          <Button
+            type="button"
+            disabled={paying}
+            onClick={() => void retryPayment()}
+            className="h-10 gap-2 rounded-xl bg-brand-brown-dark text-sm font-bold text-white hover:bg-[#5c2c06]"
+          >
+            {paying ? (
+              <Spinner className="size-4" />
+            ) : (
+              <CreditCard aria-hidden="true" className="size-4" />
+            )}
+            Pay Now with Stripe
+          </Button>
+        ) : null}
         {isPaid ? (
           <Button
             type="button"

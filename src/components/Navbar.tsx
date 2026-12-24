@@ -35,6 +35,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useCart } from "@/components/providers/CartProvider";
+import { useWishlist } from "@/components/providers/WishlistProvider";
 import { API_URL } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -254,6 +256,8 @@ export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user: authUser, logout } = useAuth();
+  const { count: wishlistCount } = useWishlist();
+  const { count: cartCount } = useCart();
 
   useEffect(() => {
     let active = true;
@@ -345,14 +349,17 @@ export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
             <div className="hidden items-center xl:flex">
               <div className="flex items-center gap-5">
                 <Link
-                  href={
-                    user.role === "user"
-                      ? "/dashboard/user"
-                      : dashboardHrefByRole[user.role]
-                  }
+                  href="/wishlist"
                   className="flex flex-col items-center gap-1 rounded-xl px-1.5 py-1 text-foreground/85 transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
                 >
-                  <Heart aria-hidden="true" className="size-5" strokeWidth={1.9} />
+                  <span className="relative">
+                    <Heart aria-hidden="true" className="size-5" strokeWidth={1.9} />
+                    {wishlistCount > 0 ? (
+                      <span className="absolute -right-2.5 -top-2 grid min-w-4 place-items-center rounded-full bg-brand-orange px-1 text-[0.6rem] font-extrabold leading-4 text-white">
+                        {wishlistCount}
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="text-[0.72rem] font-semibold leading-none tracking-[0.01em]">
                     Wishlist
                   </span>
@@ -499,24 +506,20 @@ export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
 
                   <div className="mb-2 grid grid-cols-2 gap-2">
                     <Link
-                      href={
-                        user.role === "user"
-                          ? "/dashboard/user"
-                          : dashboardHrefByRole[user.role]
-                      }
+                      href="/wishlist"
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center justify-center gap-2 rounded-xl border border-brand-border bg-white py-2.5 text-xs font-bold text-foreground hover:bg-secondary"
                     >
                       <Heart aria-hidden="true" className="size-4 text-brand-brown" />
-                      Wishlist
+                      Wishlist{wishlistCount > 0 ? ` (${wishlistCount})` : ""}
                     </Link>
                     <Link
-                      href={ordersHrefByRole[user.role]}
+                      href="/cart"
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center justify-center gap-2 rounded-xl border border-brand-border bg-white py-2.5 text-xs font-bold text-foreground hover:bg-secondary"
                     >
                       <ShoppingCart aria-hidden="true" className="size-4 text-brand-brown" />
-                      Cart
+                      Cart{cartCount > 0 ? ` (${cartCount})` : ""}
                     </Link>
                   </div>
 
@@ -634,19 +637,24 @@ export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
               );
             })}
 
-            {user ? (
-              <Link
-                href={ordersHrefByRole[user.role]}
-                className="inline-flex items-center gap-1.5 py-3 text-[0.92rem] font-semibold tracking-[-0.01em] text-foreground/85 transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange rounded-lg"
-              >
+            <Link
+              href="/cart"
+              className="inline-flex items-center gap-1.5 py-3 text-[0.92rem] font-semibold tracking-[-0.01em] text-foreground/85 transition-colors hover:text-brand-brown-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange rounded-lg"
+            >
+              <span className="relative">
                 <ShoppingCart
                   aria-hidden="true"
                   className="size-4.5"
                   strokeWidth={2}
                 />
-                <span>Cart</span>
-              </Link>
-            ) : null}
+                {cartCount > 0 ? (
+                  <span className="absolute -right-2.5 -top-2 grid min-w-4 place-items-center rounded-full bg-brand-orange px-1 text-[0.6rem] font-extrabold leading-4 text-white">
+                    {cartCount}
+                  </span>
+                ) : null}
+              </span>
+              <span>Cart</span>
+            </Link>
           </nav>
         </div>
       </div>

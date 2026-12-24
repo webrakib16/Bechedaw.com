@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ClipboardList,
   FolderKanban,
+  Heart,
   LayoutDashboard,
   ListOrdered,
   LogOut,
@@ -18,6 +19,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  ShoppingCart,
   Star,
   Store,
   UserPlus,
@@ -42,6 +44,8 @@ export type DashboardIconName =
   | "overview"
   | "orders"
   | "reviews"
+  | "wishlist"
+  | "cart"
   | "become-seller"
   | "profile"
   | "listings"
@@ -58,6 +62,8 @@ const iconMap = {
   overview: LayoutDashboard,
   orders: Package,
   reviews: Star,
+  wishlist: Heart,
+  cart: ShoppingCart,
   "become-seller": UserPlus,
   profile: Settings,
   listings: Store,

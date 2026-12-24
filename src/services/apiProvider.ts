@@ -33,7 +33,7 @@ type RawSeller = {
   createdAt?: string;
 };
 
-type RawListing = {
+export type RawListing = {
   _id?: string;
   id?: string;
   title: string;
@@ -104,7 +104,7 @@ function mapSeller(raw: RawSeller | string, location: string) {
   };
 }
 
-function mapListing(raw: RawListing): ListingWithDetails {
+export function mapListing(raw: RawListing): ListingWithDetails {
   const category =
     typeof raw.categoryId === "string"
       ? {
@@ -186,7 +186,7 @@ export const apiProvider: MarketplaceProvider = {
   },
 
   async getAllListings() {
-    const data = await fetchJson<{ items: RawListing[] }>("/listings?limit=50");
+    const data = await fetchJson<{ items: RawListing[] }>("/listings?limit=100");
     if (!data?.items || data.items.length === 0) return [];
     return data.items.map(mapListing);
   },

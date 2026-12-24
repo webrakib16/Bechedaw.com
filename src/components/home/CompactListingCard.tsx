@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Eye, Heart, ShoppingBag } from "lucide-react";
-import { toast } from "sonner";
+import { Eye, Heart, ShoppingBag, ShoppingCart } from "lucide-react";
+import { useCart } from "@/components/providers/CartProvider";
+import { useWishlist } from "@/components/providers/WishlistProvider";
 import { Card } from "@/components/ui/card";
 import { formatPrice } from "@/lib/format";
 import type { ListingWithDetails } from "@/types";
@@ -14,16 +15,31 @@ export default function CompactListingCard({
 }: {
   listing: ListingWithDetails;
 }) {
-  const [saved, setSaved] = useState(false);
+  const { isFavorite, toggleFavorite } = useWishlist();
+  const { isInCart, addToCart } = useCart();
+  const [busy, setBusy] = useState<"wishlist" | "cart" | null>(null);
 
-  function toggleWishlist() {
-    setSaved((prev) => {
-      const next = !prev;
-      toast.success(
-        next ? `Saved "${listing.title}" to wishlist.` : "Removed from wishlist."
-      );
-      return next;
-    });
+  const saved = isFavorite(listing.id);
+  const inCart = isInCart(listing.id);
+
+  async function handleWishlist() {
+    if (busy) return;
+    setBusy("wishlist");
+    try {
+      await toggleFavorite(listing);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleAddToCart() {
+    if (busy) return;
+    setBusy("cart");
+    try {
+      await addToCart(listing);
+    } finally {
+      setBusy(null);
+    }
   }
 
   return (
@@ -45,15 +61,15 @@ export default function CompactListingCard({
 
         <button
           type="button"
-          onClick={toggleWishlist}
+          onClick={() => void handleWishlist()}
+          disabled={busy === "wishlist"}
           aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
-          className="absolute right-2 top-2 grid size-8 place-items-center rounded-full border border-brand-border/70 bg-white/95 text-foreground/70 shadow-sm backdrop-blur-sm transition-colors hover:text-brand-brown-dark"
+          aria-pressed={saved}
+          className="absolute right-2 top-2 grid size-8 cursor-pointer place-items-center rounded-full border border-brand-border/70 bg-white/95 text-foreground/70 shadow-sm backdrop-blur-sm transition-colors hover:text-brand-brown-dark disabled:cursor-wait disabled:opacity-70"
         >
           <Heart
             aria-hidden="true"
-            className={`size-4 ${
-              saved ? "fill-brand-orange text-brand-orange" : ""
-            }`}
+            className={`size-4 ${saved ? "fill-brand-orange text-brand-orange" : ""}`}
             strokeWidth={2}
           />
         </button>
@@ -81,13 +97,30 @@ export default function CompactListingCard({
             {formatPrice(listing.price)}
           </span>
 
-          <Link
-            href={`/listings/${listing.id}`}
-            aria-label={`Open ${listing.title} details`}
-            className="grid size-8 shrink-0 place-items-center rounded-lg border border-brand-border bg-white text-foreground/80 transition-colors hover:border-brand-brown-dark hover:bg-brand-brown-dark hover:text-white"
-          >
-            <ShoppingBag aria-hidden="true" className="size-4" strokeWidth={2} />
-          </Link>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleAddToCart()}
+              disabled={busy === "cart"}
+              aria-label={inCart ? "In cart" : "Add to cart"}
+              aria-pressed={inCart}
+              className={`grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border transition-colors disabled:cursor-wait disabled:opacity-70 ${
+                inCart
+                  ? "border-brand-brown-dark bg-brand-brown-dark text-white"
+                  : "border-brand-border bg-white text-foreground/80 hover:border-brand-brown-dark hover:bg-brand-brown-dark hover:text-white"
+              }`}
+            >
+              <ShoppingCart aria-hidden="true" className="size-4" strokeWidth={2} />
+            </button>
+
+            <Link
+              href={`/listings/${listing.id}`}
+              aria-label={`Open ${listing.title} details`}
+              className="grid size-8 shrink-0 place-items-center rounded-lg border border-brand-border bg-white text-foreground/80 transition-colors hover:border-brand-brown-dark hover:bg-brand-brown-dark hover:text-white"
+            >
+              <ShoppingBag aria-hidden="true" className="size-4" strokeWidth={2} />
+            </Link>
+          </div>
         </div>
       </div>
     </Card>

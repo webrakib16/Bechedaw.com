@@ -188,4 +188,26 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  .banner-progress {
+    transform-origin: left center;
+    animation-name: banner-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+}
+
+@keyframes banner-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-progress {
+    animation: none;
+  }
 }

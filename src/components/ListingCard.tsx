@@ -1,6 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Eye, MapPin } from "lucide-react";
+import { ArrowRight, Eye, Heart, MapPin, ShoppingCart } from "lucide-react";
+import { useCart } from "@/components/providers/CartProvider";
+import { useWishlist } from "@/components/providers/WishlistProvider";
 import ConditionBadge from "@/components/shared/ConditionBadge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,6 +20,33 @@ export default function ListingCard({
   listing: ListingWithDetails;
   variant?: "grid" | "list";
 }) {
+  const { isFavorite, toggleFavorite } = useWishlist();
+  const { isInCart, addToCart } = useCart();
+  const [busy, setBusy] = useState<"wishlist" | "cart" | null>(null);
+
+  const saved = isFavorite(listing.id);
+  const inCart = isInCart(listing.id);
+
+  async function handleWishlist() {
+    if (busy) return;
+    setBusy("wishlist");
+    try {
+      await toggleFavorite(listing);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleAddToCart() {
+    if (busy) return;
+    setBusy("cart");
+    try {
+      await addToCart(listing);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   if (variant === "list") {
     return (
       <Card className="group flex h-full flex-col gap-0 overflow-hidden rounded-2xl border border-brand-border/80 bg-white p-0 ring-0 shadow-[0_10px_28px_-24px_rgba(111,53,7,0.35)] transition-all duration-300 hover:border-brand-orange/50 hover:shadow-[0_18px_36px_-26px_rgba(111,53,7,0.45)] sm:flex-row">
@@ -30,6 +62,20 @@ export default function ListingCard({
             condition={listing.condition}
             className="absolute left-3 top-3 border-white/70 bg-white/95 shadow-xs backdrop-blur-sm"
           />
+          <button
+            type="button"
+            onClick={() => void handleWishlist()}
+            disabled={busy === "wishlist"}
+            aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
+            aria-pressed={saved}
+            className="absolute right-3 top-3 grid size-9 cursor-pointer place-items-center rounded-full border border-white/70 bg-white/95 text-foreground/70 shadow-sm backdrop-blur-sm transition-colors hover:text-brand-brown-dark disabled:cursor-wait disabled:opacity-70"
+          >
+            <Heart
+              aria-hidden="true"
+              className={`size-4 ${saved ? "fill-brand-orange text-brand-orange" : ""}`}
+              strokeWidth={2}
+            />
+          </button>
         </div>
 
         <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
@@ -64,19 +110,31 @@ export default function ListingCard({
               </p>
             </div>
 
-            <Button
-              asChild
-              className="h-10 gap-2 rounded-xl bg-brand-brown-dark px-5 text-xs font-bold text-white hover:bg-[#5c2c06] sm:text-sm"
-            >
-              <Link href={`/listings/${listing.id}`}>
-                View Details
-                <ArrowRight
-                  aria-hidden="true"
-                  className="size-4 transition-transform group-hover:translate-x-0.5"
-                  strokeWidth={2.4}
-                />
-              </Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void handleAddToCart()}
+                disabled={busy === "cart"}
+                className="h-10 gap-2 rounded-xl border-brand-border bg-white px-4 text-xs font-bold text-brand-brown-dark hover:bg-secondary sm:text-sm"
+              >
+                <ShoppingCart aria-hidden="true" className="size-4" />
+                {inCart ? "In Cart" : "Add to Cart"}
+              </Button>
+              <Button
+                asChild
+                className="h-10 gap-2 rounded-xl bg-brand-brown-dark px-5 text-xs font-bold text-white hover:bg-[#5c2c06] sm:text-sm"
+              >
+                <Link href={`/listings/${listing.id}`}>
+                  View Details
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 transition-transform group-hover:translate-x-0.5"
+                    strokeWidth={2.4}
+                  />
+                </Link>
+              </Button>
+            </div>
           </div>
         </div>
       </Card>
@@ -109,7 +167,22 @@ export default function ListingCard({
           className="absolute left-2.5 top-2.5 border-white/70 bg-white/95 shadow-xs backdrop-blur-sm sm:left-3 sm:top-3"
         />
 
-        <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#221812]/70 px-2 py-0.5 text-[0.65rem] font-semibold text-white backdrop-blur-sm sm:right-3 sm:top-3 sm:px-2.5 sm:py-1">
+        <button
+          type="button"
+          onClick={() => void handleWishlist()}
+          disabled={busy === "wishlist"}
+          aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
+          aria-pressed={saved}
+          className="absolute right-2.5 top-2.5 grid size-8 cursor-pointer place-items-center rounded-full border border-white/70 bg-white/95 text-foreground/70 shadow-sm backdrop-blur-sm transition-colors hover:text-brand-brown-dark disabled:cursor-wait disabled:opacity-70 sm:right-3 sm:top-3 sm:size-9"
+        >
+          <Heart
+            aria-hidden="true"
+            className={`size-4 ${saved ? "fill-brand-orange text-brand-orange" : ""}`}
+            strokeWidth={2}
+          />
+        </button>
+
+        <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-[#221812]/70 px-2 py-0.5 text-[0.65rem] font-semibold text-white backdrop-blur-sm sm:bottom-3 sm:right-3 sm:px-2.5 sm:py-1">
           <Eye aria-hidden="true" className="size-3 text-[#f29a3e]" />
           {listing.views}
         </span>
@@ -145,8 +218,19 @@ export default function ListingCard({
           </div>
 
           <Button
+            type="button"
+            variant="outline"
+            onClick={() => void handleAddToCart()}
+            disabled={busy === "cart"}
+            className="mt-3 h-9 w-full gap-1.5 rounded-xl border-brand-border bg-white text-xs font-bold text-brand-brown-dark hover:bg-secondary sm:h-10 sm:text-sm"
+          >
+            <ShoppingCart aria-hidden="true" className="size-3.5 sm:size-4" />
+            {inCart ? "Added to Cart" : "Add to Cart"}
+          </Button>
+
+          <Button
             asChild
-            className="mt-3 h-9 w-full gap-1.5 rounded-xl bg-brand-brown-dark text-xs font-bold text-white shadow-[0_8px_18px_-12px_rgba(111,53,7,0.75)] transition-all hover:bg-[#5c2c06] focus-visible:border-brand-orange focus-visible:ring-brand-orange/30 sm:mt-3.5 sm:h-11 sm:gap-2 sm:text-sm"
+            className="mt-2 h-9 w-full gap-1.5 rounded-xl bg-brand-brown-dark text-xs font-bold text-white shadow-[0_8px_18px_-12px_rgba(111,53,7,0.75)] transition-all hover:bg-[#5c2c06] focus-visible:border-brand-orange focus-visible:ring-brand-orange/30 sm:h-11 sm:gap-2 sm:text-sm"
           >
             <Link href={`/listings/${listing.id}`}>
               View Details

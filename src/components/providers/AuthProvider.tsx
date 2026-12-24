@@ -27,9 +27,18 @@ export type AuthUser = {
   businessDescription?: string;
 };
 
+type RawAuthUser = Partial<AuthUser> & { _id?: string };
+
+function normalizeAuthUser(raw: RawAuthUser): AuthUser {
+  return {
+    ...(raw as AuthUser),
+    id: raw.id ?? raw._id ?? "",
+  };
+}
+
 type AuthPayload = {
   token?: string;
-  user: AuthUser;
+  user: RawAuthUser;
 };
 
 type RegisterInput = {
@@ -68,8 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (token !== stored) setStoredToken(token);
 
-      const res = await apiFetch<AuthUser>("/users/me", { token });
-      setUser(res.data);
+      const res = await apiFetch<RawAuthUser>("/users/me", { token });
+      setUser(normalizeAuthUser(res.data));
       setToken(token);
     } catch {
       // Stored token may be expired — try issuing a fresh JWT from the session cookie.
@@ -77,8 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const fresh = await fetchJwtToken();
         if (fresh) {
           setStoredToken(fresh);
-          const res = await apiFetch<AuthUser>("/users/me", { token: fresh });
-          setUser(res.data);
+          const res = await apiFetch<RawAuthUser>("/users/me", { token: fresh });
+          setUser(normalizeAuthUser(res.data));
           setToken(fresh);
           return;
         }
@@ -107,8 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const jwt = res.data.token ?? (await fetchJwtToken());
     setStoredToken(jwt ?? null);
     setToken(jwt ?? null);
-    setUser(res.data.user);
-    return res.data.user;
+    const normalizedUser = normalizeAuthUser(res.data.user);
+    setUser(normalizedUser);
+    return normalizedUser;
   }, []);
 
   const register = useCallback(async (input: RegisterInput) => {
@@ -121,8 +131,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const jwt = res.data.token ?? (await fetchJwtToken());
     setStoredToken(jwt ?? null);
     setToken(jwt ?? null);
-    setUser(res.data.user);
-    return res.data.user;
+    const normalizedUser = normalizeAuthUser(res.data.user);
+    setUser(normalizedUser);
+    return normalizedUser;
   }, []);
 
   const logout = useCallback(async () => {

@@ -7,7 +7,14 @@ import RoleGuard from "@/components/shared/RoleGuard";
 const userNavItems: DashboardNavItem[] = [
   { label: "Overview", href: "/dashboard/user", icon: "overview" },
   { label: "My Orders", href: "/dashboard/user/orders", icon: "orders" },
+  {
+    label: "Payment History",
+    href: "/dashboard/user/payments",
+    icon: "transactions",
+  },
   { label: "My Reviews", href: "/dashboard/user/reviews", icon: "reviews" },
+  { label: "Wishlist", href: "/wishlist", icon: "wishlist" },
+  { label: "Cart", href: "/cart", icon: "cart" },
   {
     label: "Become a Seller",
     href: "/dashboard/user/become-seller",

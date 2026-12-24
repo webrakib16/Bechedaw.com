@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import BannerCarousel from "@/components/home/BannerCarousel";
 import CompactListingsSkeleton from "@/components/home/CompactListingsSkeleton";
 import FeaturedListings from "@/components/home/FeaturedListings";
 import FeaturedListingsSkeleton from "@/components/home/FeaturedListingsSkeleton";
@@ -33,6 +34,8 @@ export default function Home() {
         <Suspense fallback={<FeaturedListingsSkeleton />}>
           <FeaturedListings />
         </Suspense>
+
+        <BannerCarousel />
 
         <Suspense fallback={<CompactListingsSkeleton />}>
           <RecommendedForYou />

@@ -28,6 +28,7 @@ export default function UserOrderDetailsPage() {
   const searchParams = useSearchParams();
   const id = params?.id ?? "";
   const sessionId = searchParams.get("session_id");
+  const paymentResult = searchParams.get("payment");
 
   const [order, setOrder] = useState<ApiOrder | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,6 +43,15 @@ export default function UserOrderDetailsPage() {
         }
         const fetched = await dashboardApi.getOrderById(id);
         setOrder(fetched);
+        if (paymentResult === "success") {
+          toast.success("Payment verified successfully. Your order is confirmed.");
+        } else if (paymentResult === "failed") {
+          toast.error(
+            "Payment was not completed. You can retry checkout from your order."
+          );
+        } else if (paymentResult === "cancelled") {
+          toast.error("Payment was cancelled. No charge was made.");
+        }
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : "Could not load order details."
@@ -52,7 +62,7 @@ export default function UserOrderDetailsPage() {
     }
 
     void load();
-  }, [id, sessionId]);
+  }, [id, sessionId, paymentResult]);
 
   if (loading) {
     return (
