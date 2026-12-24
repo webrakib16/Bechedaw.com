@@ -2,10 +2,14 @@ export type { Category } from "./category";
 export type {
   Listing,
   ListingCondition,
+  ListingConditionGrade,
+  ListingDelivery,
+  ListingInsights,
   ListingStatus,
   ListingWithDetails,
+  PriceComparison,
 } from "./listing";
-export type { Seller, SellerStatus } from "./seller";
+export type { Seller, SellerStats, SellerStatus } from "./seller";
 export type { Testimonial } from "./testimonial";
 export type {
   ApplicationStatus,

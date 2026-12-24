@@ -3,9 +3,14 @@ import type { MarketplaceProvider, PaginatedListings } from "./provider";
 import type {
   Category,
   ListingCondition,
+  ListingConditionGrade,
+  ListingDelivery,
+  ListingInsights,
   ListingQuery,
   ListingStatus,
   ListingWithDetails,
+  PriceComparison,
+  SellerStats,
   Testimonial,
 } from "@/types";
 
@@ -29,7 +34,10 @@ type RawSeller = {
   profileImage?: string;
   avatar?: string;
   location?: string;
-  sellerStatus?: "pending" | "approved" | "rejected";
+  address?: string;
+  isSellerApproved?: boolean;
+  sellerStatus?: "none" | "pending" | "approved" | "rejected";
+  sellerApplicationStatus?: "none" | "pending" | "approved" | "rejected";
   createdAt?: string;
 };
 
@@ -39,11 +47,19 @@ export type RawListing = {
   title: string;
   description: string;
   images?: string[];
+  videoUrl?: string;
   price: number;
+  originalPrice?: number;
+  isNegotiable?: boolean;
+  warranty?: string;
   categoryId: RawCategory | string;
   condition: ListingCondition;
+  conditionGrade?: ListingConditionGrade;
+  specifications?: Record<string, string>;
+  delivery?: ListingDelivery;
   location: string;
   sellerId: RawSeller | string;
+  sellerStats?: SellerStats;
   status: ListingStatus;
   isFeatured?: boolean;
   views?: number;
@@ -83,23 +99,27 @@ function mapSeller(raw: RawSeller | string, location: string) {
   if (typeof raw === "string") {
     return {
       id: raw,
-      name: "Verified Seller",
+      name: "Seller",
       businessName: "Bechedaw Seller",
       businessDescription: "",
       profileImage: "",
       location,
-      sellerStatus: "approved" as const,
+      sellerStatus: "none" as const,
+      isVerified: false,
       memberSince: new Date().toISOString(),
     };
   }
+  const status = raw.sellerStatus ?? raw.sellerApplicationStatus ?? "none";
+  const isVerified = Boolean(raw.isSellerApproved || status === "approved");
   return {
     id: raw._id ?? raw.id ?? "",
-    name: raw.name ?? "Verified Seller",
+    name: raw.name ?? "Seller",
     businessName: raw.businessName ?? raw.name ?? "Bechedaw Seller",
     businessDescription: raw.businessDescription ?? "",
     profileImage: raw.profileImage ?? raw.avatar ?? "",
-    location: raw.location ?? location,
-    sellerStatus: raw.sellerStatus ?? ("approved" as const),
+    location: raw.location ?? raw.address ?? location,
+    sellerStatus: status,
+    isVerified,
     memberSince: raw.createdAt ?? new Date().toISOString(),
   };
 }
@@ -123,9 +143,16 @@ export function mapListing(raw: RawListing): ListingWithDetails {
     title: raw.title,
     description: raw.description,
     images: raw.images && raw.images.length > 0 ? raw.images : [FALLBACK_IMAGE],
+    videoUrl: raw.videoUrl,
     price: raw.price,
+    originalPrice: raw.originalPrice,
+    isNegotiable: raw.isNegotiable,
+    warranty: raw.warranty,
     categoryId: category.id,
     condition: raw.condition,
+    conditionGrade: raw.conditionGrade,
+    specifications: raw.specifications,
+    delivery: raw.delivery,
     location: raw.location,
     sellerId:
       typeof raw.sellerId === "string"
@@ -138,7 +165,113 @@ export function mapListing(raw: RawListing): ListingWithDetails {
     updatedAt: raw.updatedAt ?? new Date().toISOString(),
     category,
     seller: mapSeller(raw.sellerId, raw.location),
+    sellerStats: raw.sellerStats,
   };
+}
+
+export async function fetchListingInsights(id: string): Promise<ListingInsights | null> {
+  try {
+    const res = await apiFetch<{
+      similarProducts: RawListing[];
+      moreFromSeller: RawListing[];
+      relatedCategories: RawCategory[];
+      priceComparison: PriceComparison;
+    }>(`/listings/${encodeURIComponent(id)}/insights`);
+    if (!res.data) return null;
+    return {
+      similarProducts: (res.data.similarProducts ?? []).map(mapListing),
+      moreFromSeller: (res.data.moreFromSeller ?? []).map(mapListing),
+      relatedCategories: (res.data.relatedCategories ?? []).map(mapCategory),
+      priceComparison: res.data.priceComparison,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export type PublicSellerProfileResponse = {
+  seller: {
+    id: string;
+    name: string;
+    businessName: string;
+    businessDescription: string;
+    profileImage: string;
+    location: string;
+    sellerStatus: "none" | "pending" | "approved" | "rejected";
+    isVerified: boolean;
+    memberSince: string;
+  };
+  stats: SellerStats;
+  listings: RawListing[];
+  reviews: {
+    _id?: string;
+    rating: number;
+    comment?: string;
+    content?: string;
+    createdAt: string;
+  }[];
+};
+
+export async function fetchPublicSellerProfile(
+  id: string
+): Promise<PublicSellerProfileResponse | null> {
+  return fetchJson<PublicSellerProfileResponse>(`/users/sellers/${encodeURIComponent(id)}`);
+}
+
+export type ProductInquiry = {
+  _id: string;
+  listingId: string;
+  sellerId: string;
+  buyerId: string;
+  buyerName: string;
+  question: string;
+  reply?: string;
+  repliedAt?: string;
+  status: "open" | "answered";
+  createdAt: string;
+};
+
+export async function fetchListingInquiries(listingId: string): Promise<ProductInquiry[]> {
+  try {
+    const res = await apiFetch<ProductInquiry[]>(
+      `/inquiries/listing/${encodeURIComponent(listingId)}`
+    );
+    return res.data ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function submitProductInquiry(listingId: string, question: string) {
+  return apiFetch<ProductInquiry>("/inquiries", {
+    method: "POST",
+    body: JSON.stringify({ listingId, question }),
+  });
+}
+
+export async function replyProductInquiry(inquiryId: string, reply: string) {
+  return apiFetch<ProductInquiry>(`/inquiries/${encodeURIComponent(inquiryId)}/reply`, {
+    method: "PATCH",
+    body: JSON.stringify({ reply }),
+  });
+}
+
+export type ReportReason =
+  | "fake_product"
+  | "incorrect_description"
+  | "suspicious_seller"
+  | "duplicate_listing"
+  | "other";
+
+export async function submitListingReport(
+  listingId: string,
+  reason: ReportReason,
+  details?: string
+) {
+  return apiFetch("/reports", {
+    method: "POST",
+    body: JSON.stringify({ listingId, reason, details }),
+  });
 }
 
 /**

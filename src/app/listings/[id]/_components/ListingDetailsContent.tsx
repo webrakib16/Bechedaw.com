@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useCart } from "@/components/providers/CartProvider";
 import { useWishlist } from "@/components/providers/WishlistProvider";
 import BackButton from "@/components/shared/BackButton";
@@ -24,19 +25,31 @@ import { Spinner } from "@/components/ui/spinner";
 import { ApiError } from "@/lib/api";
 import { formatDate, formatPrice } from "@/lib/format";
 import { getSignInHref } from "@/lib/redirect";
-import { fetchAuthenticatedListing } from "@/services/apiProvider";
-import type { ListingWithDetails } from "@/types";
+import {
+  fetchAuthenticatedListing,
+  fetchListingInsights,
+} from "@/services/apiProvider";
+import type { ListingInsights, ListingWithDetails } from "@/types";
 import BuyNowButton from "./BuyNowButton";
 import ListingGallery from "./ListingGallery";
+import ListingInquiries from "./ListingInquiries";
+import ListingSpecsAndDelivery from "./ListingSpecsAndDelivery";
+import PriceComparisonCard from "./PriceComparisonCard";
+import RelatedListingsSection, {
+  recordRecentlyViewed,
+} from "./RelatedListingsSection";
+import ReportListingDialog from "./ReportListingDialog";
 import SellerCard from "./SellerCard";
 
 export default function ListingDetailsContent({ id }: { id: string }) {
   const router = useRouter();
+  const { user } = useAuth();
   const { isFavorite, toggleFavorite } = useWishlist();
   const { isInCart, addToCart } = useCart();
   const [wishlistBusy, setWishlistBusy] = useState(false);
   const [cartBusy, setCartBusy] = useState(false);
   const [listing, setListing] = useState<ListingWithDetails | null>(null);
+  const [insights, setInsights] = useState<ListingInsights | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -68,6 +81,12 @@ export default function ListingDetailsContent({ id }: { id: string }) {
       .then((data) => {
         if (!active) return;
         setListing(data);
+        if (data) {
+          recordRecentlyViewed(data.id);
+          void fetchListingInsights(data.id).then((insightData) => {
+            if (active) setInsights(insightData);
+          });
+        }
       })
       .catch((cause) => {
         if (!active) return;
@@ -169,14 +188,26 @@ export default function ListingDetailsContent({ id }: { id: string }) {
     );
   }
 
+  const hasDiscount =
+    typeof listing.originalPrice === "number" &&
+    listing.originalPrice > listing.price;
+  const discountPercent = hasDiscount
+    ? Math.round(
+        ((listing.originalPrice! - listing.price) / listing.originalPrice!) * 100
+      )
+    : 0;
+  const isOwner = user?.id === listing.sellerId;
+
   return (
     <>
       <Navbar />
       <main className="flex-1 bg-background">
         <div className="mx-auto w-full max-w-[1600px] px-5 py-8 sm:px-6 md:px-8 lg:px-12 lg:py-12 2xl:px-16">
-          <div className="mb-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <BackButton fallbackHref="/browse" label="Back" />
+            {!isOwner ? <ReportListingDialog listingId={listing.id} /> : null}
           </div>
+
           <nav
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
@@ -205,12 +236,21 @@ export default function ListingDetailsContent({ id }: { id: string }) {
           </nav>
 
           <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-10">
-            <ListingGallery images={listing.images} title={listing.title} />
+            <ListingGallery
+              images={listing.images}
+              videoUrl={listing.videoUrl}
+              title={listing.title}
+            />
 
             <div className="grid gap-5">
               <section className="rounded-2xl border border-brand-border/80 bg-white p-5 sm:p-7">
                 <div className="flex flex-wrap items-center gap-2">
                   <ConditionBadge condition={listing.condition} />
+                  {listing.isNegotiable ? (
+                    <span className="rounded-full border border-brand-orange/30 bg-[#fff7ed] px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-brand-brown-dark">
+                      Negotiable
+                    </span>
+                  ) : null}
                   <Link
                     href={`/browse?category=${listing.category.slug}`}
                     className="rounded-full bg-secondary px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-brand-brown-dark transition-colors hover:bg-accent"
@@ -223,9 +263,21 @@ export default function ListingDetailsContent({ id }: { id: string }) {
                   {listing.title}
                 </h1>
 
-                <p className="mt-3 text-3xl font-extrabold tracking-[-0.03em] text-brand-brown-dark">
-                  {formatPrice(listing.price)}
-                </p>
+                <div className="mt-3 flex flex-wrap items-baseline gap-3">
+                  <p className="text-3xl font-extrabold tracking-[-0.03em] text-brand-brown-dark">
+                    {formatPrice(listing.price)}
+                  </p>
+                  {hasDiscount ? (
+                    <>
+                      <span className="text-base font-medium text-muted-foreground line-through">
+                        {formatPrice(listing.originalPrice!)}
+                      </span>
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                        -{discountPercent}%
+                      </span>
+                    </>
+                  ) : null}
+                </div>
 
                 <dl className="mt-5 grid gap-3 sm:grid-cols-2">
                   <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
@@ -303,9 +355,28 @@ export default function ListingDetailsContent({ id }: { id: string }) {
                 </div>
               </section>
 
-              <SellerCard seller={listing.seller} />
+              <SellerCard seller={listing.seller} stats={listing.sellerStats} />
             </div>
           </div>
+
+          <div className="mt-8 grid gap-5">
+            <ListingSpecsAndDelivery listing={listing} />
+
+            <PriceComparisonCard
+              currentPrice={listing.price}
+              originalPrice={listing.originalPrice}
+              comparison={insights?.priceComparison}
+            />
+
+            <ListingInquiries listingId={listing.id} sellerId={listing.sellerId} />
+          </div>
+
+          <RelatedListingsSection
+            currentId={listing.id}
+            similarProducts={insights?.similarProducts ?? []}
+            moreFromSeller={insights?.moreFromSeller ?? []}
+            relatedCategories={insights?.relatedCategories ?? []}
+          />
         </div>
       </main>
       <Footer />

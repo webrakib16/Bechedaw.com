@@ -1,4 +1,14 @@
-export type SellerStatus = "pending" | "approved" | "rejected";
+export type SellerStatus = "none" | "pending" | "approved" | "rejected";
+
+export type SellerStats = {
+  isVerified: boolean;
+  averageRating: number | null;
+  reviewCount: number;
+  completedOrders: number;
+  activeListings: number;
+  responseRate: number | null;
+  responseTimeHours: number | null;
+};
 
 export type Seller = {
   id: string;
@@ -8,5 +18,6 @@ export type Seller = {
   profileImage: string;
   location: string;
   sellerStatus: SellerStatus;
+  isVerified?: boolean;
   memberSince: string;
 };

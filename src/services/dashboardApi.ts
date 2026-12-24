@@ -93,7 +93,11 @@ export type ApiListing = {
   title: string;
   description: string;
   images?: string[];
+  videoUrl?: string;
   price: number;
+  originalPrice?: number;
+  isNegotiable?: boolean;
+  warranty?: string;
   categoryId?:
     | string
     | {
@@ -114,6 +118,15 @@ export type ApiListing = {
         businessName?: string;
       };
   condition: "new" | "like-new" | "used" | "refurbished";
+  conditionGrade?: "like-new" | "good" | "fair";
+  specifications?: Record<string, string>;
+  delivery?: {
+    available?: boolean;
+    estimatedDays?: string;
+    shippingCharge?: number;
+    pickupAvailable?: boolean;
+    returnPolicy?: string;
+  };
   location: string;
   status: "pending" | "approved" | "rejected" | "sold" | "active";
   isFeatured?: boolean;

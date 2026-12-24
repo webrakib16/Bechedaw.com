@@ -10,6 +10,7 @@ import {
   Bell,
   ChevronDown,
   ClipboardList,
+  Flag,
   FolderKanban,
   LayoutDashboard,
   LogOut,
@@ -65,6 +66,7 @@ const adminNavItems: AdminNavItem[] = [
     icon: Wallet,
   },
   { label: "Manage Reviews", href: "/dashboard/admin/reviews", icon: Star },
+  { label: "Reported Listings", href: "/dashboard/admin/reports", icon: Flag },
 ];
 
 function isNavActive(pathname: string, href: string) {
@@ -119,6 +121,12 @@ function getPageMeta(pathname: string) {
     return {
       title: "Manage Reviews",
       subtitle: "Moderate buyer feedback and remove abusive reviews",
+    };
+  }
+  if (pathname.startsWith("/dashboard/admin/reports")) {
+    return {
+      title: "Reported Listings",
+      subtitle: "Review flagged listings and take moderation action",
     };
   }
   return {
