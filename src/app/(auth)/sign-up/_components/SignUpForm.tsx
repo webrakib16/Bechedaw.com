@@ -21,6 +21,7 @@ import FormField from "@/components/shared/FormField";
 import GoogleButton from "@/components/shared/GoogleButton";
 import PasswordInput from "@/components/shared/PasswordInput";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getSafeRedirectPath, getSignInHref } from "@/lib/redirect";
 import PasswordRequirements from "./PasswordRequirements";
 import RoleOption from "./RoleOption";
 
@@ -57,11 +58,14 @@ function isValidImageUrl(value: string) {
 
 export default function SignUpForm({
   defaultRole = "user",
+  nextPath,
 }: {
   defaultRole?: Role;
+  nextPath?: string | null;
 }) {
   const router = useRouter();
   const { register } = useAuth();
+  const safeNext = getSafeRedirectPath(nextPath);
   const [role, setRole] = useState<Role>(defaultRole);
   const [values, setValues] = useState<FormValues>(initialValues);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -142,7 +146,7 @@ export default function SignUpForm({
           ? "Account created! Your seller account is pending admin approval."
           : "Account created successfully! Welcome to Bechedaw.com."
       );
-      router.push("/");
+      router.replace(safeNext ?? "/");
     } catch (error) {
       const message =
         error instanceof Error
@@ -351,7 +355,7 @@ export default function SignUpForm({
         <p className="mt-6 text-center text-[0.95rem] text-foreground/80">
           Already have an account?{" "}
           <Link
-            href="/sign-in"
+            href={getSignInHref(safeNext)}
             className="font-bold text-brand-brown-dark underline-offset-2 hover:underline"
           >
             Log In

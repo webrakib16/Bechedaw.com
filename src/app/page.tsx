@@ -30,12 +30,12 @@ export default function Home() {
           <TrendingNow />
         </Suspense>
 
-        <Suspense fallback={<CompactListingsSkeleton />}>
-          <RecommendedForYou />
-        </Suspense>
-
         <Suspense fallback={<FeaturedListingsSkeleton />}>
           <FeaturedListings />
+        </Suspense>
+
+        <Suspense fallback={<CompactListingsSkeleton />}>
+          <RecommendedForYou />
         </Suspense>
 
         <HowItWorks />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { getSafeRedirectPath } from "@/lib/redirect";
 import SignUpForm from "./_components/SignUpForm";
 
 export const metadata: Metadata = {
@@ -9,11 +10,16 @@ export const metadata: Metadata = {
 export default async function SignUpPage({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string }>;
+  searchParams: Promise<{
+    role?: string | string[];
+    next?: string | string[];
+  }>;
 }) {
-  const { role } = await searchParams;
+  const { role, next } = await searchParams;
+  const roleValue = Array.isArray(role) ? role[0] : role;
   const defaultRole =
-    role === "sell" || role === "seller" ? "seller" : "user";
+    roleValue === "sell" || roleValue === "seller" ? "seller" : "user";
+  const nextPath = getSafeRedirectPath(next);
 
   return (
     <main className="relative flex flex-1 items-center overflow-hidden px-5 py-10 sm:px-8 lg:px-10 lg:py-14 xl:px-16">
@@ -45,7 +51,7 @@ export default async function SignUpPage({
 
         {/* Right form card */}
         <div className="mx-auto w-full max-w-[720px]">
-          <SignUpForm defaultRole={defaultRole} />
+          <SignUpForm defaultRole={defaultRole} nextPath={nextPath} />
         </div>
       </div>
     </main>

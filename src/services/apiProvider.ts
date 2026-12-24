@@ -1,4 +1,4 @@
-import { API_URL } from "@/lib/api";
+import { API_URL, ApiError, apiFetch } from "@/lib/api";
 import type { MarketplaceProvider, PaginatedListings } from "./provider";
 import type {
   Category,
@@ -139,6 +139,24 @@ function mapListing(raw: RawListing): ListingWithDetails {
     category,
     seller: mapSeller(raw.sellerId, raw.location),
   };
+}
+
+/**
+ * Fetch a single listing for authenticated detail/checkout views.
+ * The backend requires a Bearer JWT for GET /listings/:id.
+ */
+export async function fetchAuthenticatedListing(
+  id: string
+): Promise<ListingWithDetails | null> {
+  try {
+    const res = await apiFetch<RawListing>(
+      `/listings/${encodeURIComponent(id)}`
+    );
+    return res.data ? mapListing(res.data) : null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 async function fetchJson<T>(path: string): Promise<T | null> {

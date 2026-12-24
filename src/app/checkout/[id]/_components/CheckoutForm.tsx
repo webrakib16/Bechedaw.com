@@ -4,8 +4,9 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CreditCard, LockKeyhole, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { apiFetch } from "@/lib/api";
+import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getDashboardOrdersHref, getSignInHref } from "@/lib/redirect";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -66,7 +67,7 @@ export default function CheckoutForm({
 
     if (!user) {
       toast.error("Please log in before placing an order.");
-      router.push("/sign-in");
+      router.replace(getSignInHref(`/checkout/${listingId}`));
       return;
     }
 
@@ -96,8 +97,13 @@ export default function CheckoutForm({
       }
 
       toast.success(`Order placed for "${listingTitle}". Redirecting to your orders...`);
-      router.push("/dashboard/user/orders");
+      router.push(getDashboardOrdersHref(user.role));
     } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        toast.error("Your session expired. Please log in again.");
+        router.replace(getSignInHref(`/checkout/${listingId}`));
+        return;
+      }
       const message =
         error instanceof Error
           ? error.message

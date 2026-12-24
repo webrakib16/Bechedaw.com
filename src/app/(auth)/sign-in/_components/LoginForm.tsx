@@ -20,14 +20,20 @@ import FormField from "@/components/shared/FormField";
 import GoogleButton from "@/components/shared/GoogleButton";
 import PasswordInput from "@/components/shared/PasswordInput";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getSafeRedirectPath, getSignUpHref } from "@/lib/redirect";
 
 type FieldErrors = Partial<Record<"email" | "password", string>>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export default function LoginForm() {
+export default function LoginForm({
+  nextPath,
+}: {
+  nextPath?: string | null;
+}) {
   const router = useRouter();
   const { login } = useAuth();
+  const safeNext = getSafeRedirectPath(nextPath);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -66,7 +72,10 @@ export default function LoginForm() {
     try {
       const loggedInUser = await login(email.trim(), password);
       toast.success("Logged in successfully. Welcome back!");
-      router.push(loggedInUser.role === "admin" ? "/dashboard/admin" : "/");
+      const destination =
+        safeNext ??
+        (loggedInUser.role === "admin" ? "/dashboard/admin" : "/");
+      router.replace(destination);
     } catch (error) {
       const message =
         error instanceof Error
@@ -190,7 +199,7 @@ export default function LoginForm() {
         <p className="mt-6 text-center text-[0.95rem] text-foreground/80">
           New to Bechedaw.com?{" "}
           <Link
-            href="/sign-up"
+            href={getSignUpHref(safeNext)}
             className="font-bold text-brand-brown-dark underline-offset-2 hover:underline"
           >
             Create an account

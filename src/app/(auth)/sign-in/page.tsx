@@ -1,11 +1,22 @@
 import type { Metadata } from "next";
+import { getSafeRedirectPath } from "@/lib/redirect";
 import LoginForm from "./_components/LoginForm";
 
 export const metadata: Metadata = {
   title: "Log In — Bechedaw.com",
 };
 
-export default function SignInPage() {
+type PageProps = {
+  searchParams: Promise<{
+    next?: string | string[];
+    role?: string | string[];
+  }>;
+};
+
+export default async function SignInPage({ searchParams }: PageProps) {
+  const { next } = await searchParams;
+  const nextPath = getSafeRedirectPath(next);
+
   return (
     <main className="relative flex flex-1 items-center justify-center overflow-hidden px-5 py-10 sm:px-8 lg:py-14">
       {/* Soft background shapes */}
@@ -16,7 +27,7 @@ export default function SignInPage() {
       </div>
 
       <div className="relative z-10 w-full max-w-[680px]">
-        <LoginForm />
+        <LoginForm nextPath={nextPath} />
       </div>
     </main>
   );

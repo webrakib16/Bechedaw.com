@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -56,7 +56,9 @@ function PurchaseDetailsSkeleton() {
 
 export default function SellerPurchaseDetailsPage() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const id = params?.id ?? "";
+  const sessionId = searchParams.get("session_id");
   const { user } = useAuth();
 
   const [order, setOrder] = useState<ApiOrder | null>(null);
@@ -70,10 +72,13 @@ export default function SellerPurchaseDetailsPage() {
     let active = true;
 
     Promise.all([
+      sessionId
+        ? dashboardApi.verifyStripeSession(sessionId).catch(() => null)
+        : Promise.resolve(null),
       dashboardApi.getOrderById(id),
       dashboardApi.getMyReviews().catch(() => [] as ApiReview[]),
     ])
-      .then(([orderData, reviews]) => {
+      .then(([, orderData, reviews]) => {
         if (!active) return;
         setOrder(orderData);
         setExistingReview(
@@ -96,7 +101,7 @@ export default function SellerPurchaseDetailsPage() {
     return () => {
       active = false;
     };
-  }, [id, reloadKey]);
+  }, [id, sessionId, reloadKey]);
 
   function retryLoad() {
     setLoading(true);

@@ -2,9 +2,10 @@
 
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Clock, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { getSignInHref } from "@/lib/redirect";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -34,20 +35,21 @@ export default function RoleGuard({
   children,
 }: RoleGuardProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, loading } = useAuth();
 
   useEffect(() => {
     if (loading) return;
 
     if (!user) {
-      router.replace("/sign-in");
+      router.replace(getSignInHref(pathname));
       return;
     }
 
     if (!allowedRoles.includes(user.role)) {
       router.replace("/unauthorized");
     }
-  }, [user, loading, allowedRoles, router]);
+  }, [user, loading, allowedRoles, pathname, router]);
 
   if (loading || !user || !allowedRoles.includes(user.role)) {
     return (
