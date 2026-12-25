@@ -571,6 +571,7 @@ export default function Navbar({ user: userProp, onLogout }: NavbarProps) {
       </div>
 
       {/* Bottom Tier: All Categories Dropdown + Primary Navigation Links (Desktop) */}
+      
       <div className="hidden bg-[#fdf5ec] xl:block">
         <div className="mx-auto flex h-13 w-full max-w-[1600px] items-center justify-center gap-6 px-5 sm:px-6 md:px-8 lg:px-12 2xl:px-16">
           <DropdownMenu>
