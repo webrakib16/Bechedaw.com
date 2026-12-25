@@ -289,7 +289,7 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Payment & banking partners */}
+        {/* Payment & banking partners Start here */}
         <div className="mt-12 flex flex-col items-center">
           <p className="text-[0.65rem] font-extrabold uppercase tracking-[0.2em] text-white/40">
             Secure Payments &amp; Banking Partners
