@@ -13,7 +13,6 @@ type SimpleBarChartProps = {
 
 /**
  * Simple responsive bar chart built with plain HTML & Tailwind.
- * Easy to understand and zero extra charting library needed.
  */
 export default function SimpleBarChart({
   title,
