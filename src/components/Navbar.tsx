@@ -51,7 +51,7 @@ export type NavbarUser = {
 };
 
 type NavbarProps = {
-  /** Pass the authenticated user to override AuthProvider; omit to read live auth. */
+  /** Pass the authenticated user to override AuthProvider; omit to read live auth.  */
   user?: NavbarUser | null;
   /** Optional sign-out handler (defaults to AuthProvider logout + redirect to /sign-in). */
   onLogout?: () => void | Promise<void>;

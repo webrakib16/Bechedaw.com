@@ -11,16 +11,20 @@ import {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { bannerSlides } from "./banner-slides";
 
+const AUTOPLAY_MS = 6000;
 const AUTOPLAY_MS = 3000;
 const SWIPE_THRESHOLD = 48;
 
 export default function BannerCarousel() {
   const total = bannerSlides.length;
   const [activeIndex, setActiveIndex] = useState(0);
+  const [userPaused, setUserPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -28,6 +32,8 @@ export default function BannerCarousel() {
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const didSwipe = useRef(false);
 
+  const isPaused =
+    userPaused || hovered || focused || reducedMotion || !pageVisible;
   const isPaused = hovered || focused || reducedMotion || !pageVisible;
 
   const goTo = useCallback(
@@ -220,6 +226,51 @@ export default function BannerCarousel() {
               className="absolute right-3 top-1/2 hidden size-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-[#161311]/70 text-[#f5efe6] transition-colors hover:bg-[#e6c88f] hover:text-[#161311] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6c88f] md:grid"
             >
               <ChevronRight aria-hidden="true" className="size-4" />
+            </button>
+          </div>
+
+          {/* Minimal pagination dots + subtle pause/play */}
+          <div className="mt-4 flex items-center justify-center gap-3">
+            <div className="flex items-center gap-2">
+              {bannerSlides.map((slide, index) => {
+                const isActive = index === activeIndex;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => goTo(index)}
+                    aria-label={`Go to slide ${index + 1}: ${slide.label}`}
+                    aria-current={isActive ? "true" : undefined}
+                    className={cn(
+                      "h-1.5 cursor-pointer rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6c88f]",
+                      isActive
+                        ? "w-6 bg-[#e6c88f]"
+                        : "w-1.5 bg-white/25 hover:bg-white/50"
+                    )}
+                  />
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setUserPaused((value) => !value)}
+              disabled={reducedMotion}
+              aria-pressed={userPaused}
+              aria-label={
+                reducedMotion
+                  ? "Autoplay disabled for reduced motion"
+                  : userPaused
+                    ? "Play carousel"
+                    : "Pause carousel"
+              }
+              className="grid size-7 cursor-pointer place-items-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-[#e6c88f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e6c88f] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {userPaused || reducedMotion ? (
+                <Play aria-hidden="true" className="size-3.5" />
+              ) : (
+                <Pause aria-hidden="true" className="size-3.5" />
+              )}
             </button>
           </div>
         </div>
