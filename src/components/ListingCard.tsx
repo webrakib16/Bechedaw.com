@@ -140,7 +140,7 @@ export default function ListingCard({
       </Card>
     );
   }
-
+        /* Component  */
   return (
     <Card
       className={cn(
