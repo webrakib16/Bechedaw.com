@@ -203,7 +203,7 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Quick links */}
+          {/* Quick links Start here*/}
           <div>
             <h3 className="text-sm font-extrabold uppercase tracking-[0.14em] text-white">
               Quick Links
