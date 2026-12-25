@@ -75,6 +75,7 @@ const paymentPartners = [
   },
 ];
 
+/* Start here */
 export default function Footer() {
   const [email, setEmail] = useState("");
   const year = new Date().getFullYear();
