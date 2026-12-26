@@ -9,6 +9,7 @@ import {
   Heart,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Menu,
   Package,
   Search,
@@ -38,6 +39,11 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import { useCart } from "@/components/providers/CartProvider";
 import { useWishlist } from "@/components/providers/WishlistProvider";
 import { API_URL } from "@/lib/api";
+import {
+  ALL_LOCATIONS,
+  SEARCH_LOCATIONS,
+  useSearchLocation,
+} from "@/lib/locations";
 import { cn } from "@/lib/utils";
 
 export type NavbarUserRole = "user" | "seller" | "admin";
@@ -162,12 +168,17 @@ function SearchForm({
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [location, setLocation] = useSearchLocation();
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = query.trim();
+    const params = new URLSearchParams();
+    if (trimmed) params.set("q", trimmed);
+    if (location !== ALL_LOCATIONS) params.set("location", location);
+    const queryString = params.toString();
     onSubmitted?.();
-    router.push(trimmed ? `/browse?q=${encodeURIComponent(trimmed)}` : "/browse");
+    router.push(queryString ? `/browse?${queryString}` : "/browse");
   }
 
   return (
@@ -175,10 +186,39 @@ function SearchForm({
       role="search"
       onSubmit={handleSubmit}
       className={cn(
-        "group relative flex h-11 items-center overflow-hidden rounded-full border border-brand-border/90 bg-white pl-5 pr-0 shadow-[0_6px_20px_-14px_rgba(36,27,22,0.22)] transition-all focus-within:border-brand-brown/50 focus-within:shadow-[0_10px_24px_-14px_rgba(111,53,7,0.3)] focus-within:ring-2 focus-within:ring-brand-orange/15",
+        "group relative flex h-11 items-center overflow-hidden rounded-full border border-brand-border/90 bg-white pl-0 pr-0 shadow-[0_6px_20px_-14px_rgba(36,27,22,0.22)] transition-all focus-within:border-brand-brown/50 focus-within:shadow-[0_10px_24px_-14px_rgba(111,53,7,0.3)] focus-within:ring-2 focus-within:ring-brand-orange/15",
         className
       )}
     >
+      <div className="relative flex h-full shrink-0 items-center">
+        <MapPin
+          aria-hidden="true"
+          className="pointer-events-none absolute left-4 size-4 text-brand-brown-dark"
+          strokeWidth={2}
+        />
+        <select
+          aria-label="Filter search by location"
+          value={location}
+          onChange={(event) => setLocation(event.target.value)}
+          className="h-full w-[8.5rem] cursor-pointer appearance-none truncate rounded-l-full border-0 bg-transparent pl-9 pr-7 text-xs font-bold text-brand-brown-dark outline-none transition-colors hover:bg-brand-cream/60 focus-visible:bg-brand-cream/60 sm:w-40 sm:text-sm"
+        >
+          <option value={ALL_LOCATIONS}>All Locations</option>
+          {SEARCH_LOCATIONS.map((loc) => (
+            <option key={loc} value={loc}>
+              {loc}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2.5 size-3.5 text-brand-brown-dark"
+          strokeWidth={2.2}
+        />
+        <span
+          aria-hidden="true"
+          className="h-5 w-px shrink-0 bg-brand-border"
+        />
+      </div>
       <Input
         type="search"
         name="q"
@@ -186,7 +226,7 @@ function SearchForm({
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Search products, brands and more..."
         aria-label="Search products, brands and more"
-        className="h-full min-w-0 flex-1 border-0 bg-transparent px-0 pr-3 text-sm text-foreground shadow-none placeholder:text-muted-foreground/75 focus-visible:border-0 focus-visible:ring-0"
+        className="h-full min-w-0 flex-1 border-0 bg-transparent px-3 pr-2 text-sm text-foreground shadow-none placeholder:text-muted-foreground/75 focus-visible:border-0 focus-visible:ring-0"
       />
       <Button
         type="submit"

@@ -65,6 +65,12 @@ export default function BrowseFilters({
   const [location, setLocation] = useState(initialValues.location ?? "all");
   const [minPrice, setMinPrice] = useState(initialValues.minPrice ?? "");
   const [maxPrice, setMaxPrice] = useState(initialValues.maxPrice ?? "");
+  const locationOptions =
+    initialValues.location &&
+    initialValues.location !== "all" &&
+    !locations.includes(initialValues.location)
+      ? [initialValues.location, ...locations]
+      : locations;
 
   const activeCount = [
     q.trim() !== "",
@@ -324,7 +330,7 @@ export default function BrowseFilters({
               className={selectClass}
             >
               <option value="all">All Locations</option>
-              {locations.map((loc) => (
+              {locationOptions.map((loc) => (
                 <option key={loc} value={loc}>
                   {loc}
                 </option>
