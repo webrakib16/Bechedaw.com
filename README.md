@@ -10,6 +10,8 @@ A full-stack, role-based marketplace for buying and selling pre-owned goods safe
 ## Live URL
 - Client: *(add deployed URL)*
 - Server API: *(add deployed API URL)*
+- GitHub (Client): https://github.com/webrakib16/Bechedaw.com
+- GitHub (Server): https://github.com/webrakib16/Bechedaw.com-server
 
 ## Purpose
 Bechedaw.com replaces fragmented social-media buy-and-sell groups with one verified, searchable marketplace. Buyers can discover quality pre-owned items, compare prices, chat with sellers, pay securely, and review purchases. Sellers get a dashboard for listings and sales, while admins moderate listings, users, applications, reviews, reports, and platform analytics.
@@ -43,6 +45,20 @@ Bechedaw.com replaces fragmented social-media buy-and-sell groups with one verif
 - Stripe Checkout session creation, redirect callback, and session verification.
 - Order/payment lifecycle: `pending` → confirmed/paid → shipped → delivered (or cancelled/refunded).
 - Webhook endpoint mounted with raw-body parsing before JSON middleware; requires a real `STRIPE_WEBHOOK_SECRET` in production.
+- **PDF receipt:** Paid buyers can download a generated PDF receipt (`src/lib/receipt.ts`, PDF 1.4) from the order details page.
+
+### Notifications & Recent Improvements
+- **In-app notification center:** Bell in every dashboard header with unread badge, popover list, mark-one-read, mark-all-read, 30-second polling, and focus refresh.
+- **Notification events:** Listing approved/rejected (to seller), seller application approved/rejected (to applicant), new order placed (to seller), payment successful (to buyer) / payment received (to seller), order shipped/delivered/cancelled/refunded (to the relevant party), and wishlist price-drop alerts.
+- **Seller self-service promotion:** Approved sellers can promote/unpromote up to 3 active listings from the seller listings page; featured listings get a badge and higher visibility.
+- **Auth hardening:** The API rehydrates the authenticated user from MongoDB on every request, so bans, role changes, and seller-approval updates apply immediately.
+- **Rejected seller applications:** Rejected applicants stay in the `user` role, see their rejection status on Become a Seller, can re-apply, and receive a notification.
+- **Footer:** Updated social links with the new X logo; removed the obsolete SSLCommerz badge (Stripe-only checkout).
+
+### Optional Features Implemented (Assignment Distinction)
+- **Wishlist price-drop notifications:** Favorited listings trigger an in-app notification when the seller lowers the price.
+- **PDF invoice/receipt generation:** Real PDF receipt download for successful orders.
+- **Featured listings seller promotion:** Sellers can feature their own approved listings from the seller dashboard.
 
 ### Roles & Dashboards
 - **3-Role RBAC:** Buyer (`user`), Seller (`seller` with pending/approved/rejected status), and Admin (`admin`).
@@ -91,7 +107,7 @@ src/
     providers/           AuthProvider, CartProvider, WishlistProvider
     shared/              RoleGuard, ConditionBadge, BechedawAssistant, ...
     ui/                  ShadCN primitives
-  lib/                   api.ts, auth.ts, format.ts, redirect.ts, utils.ts
+  lib/                   api.ts, auth.ts, format.ts, receipt.ts, redirect.ts, utils.ts
   services/              apiProvider.ts, provider.ts, dashboardApi.ts, public services
   types/                 Shared TypeScript types
 public/
@@ -106,7 +122,7 @@ src/
   middleware/            Auth/RBAC, error handling
   modules/
     auth/ users/ categories/ listings/ orders/ payments/ reviews/
-    inquiries/ favorites/ cart/ reports/ ai/ admin/ testimonials/
+    inquiries/ favorites/ cart/ reports/ notifications/ ai/ admin/ testimonials/
   routes/                Root API router + Stripe raw webhook router
   scripts/               seed.ts, seedListingImages.ts, seedListingDetails.ts, ...
   utils/                 apiResponse, param helpers
@@ -178,6 +194,7 @@ All seeded accounts use the password **`Demo@1234`**.
 
 | Role | Email | Notes |
 |------|-------|-------|
+| **Admin** | `admin@bechedaw.com` | Bechedaw Admin — full admin dashboard |
 | Buyer | `buyer@bechedaw.com` | Orders, reviews, favorites; has an eligible unreviewed delivered order on the "Paperback Collection" listing |
 | Buyer | `buyer2@bechedaw.com` | Orders and favorites |
 | Seller (approved) | `seller@bechedaw.com` | TechHub BD |
@@ -189,11 +206,9 @@ All seeded accounts use the password **`Demo@1234`**.
 | Seller (approved) | `seller7@bechedaw.com` | Tiny Feet & Co. |
 | Seller (approved) | `seller8@bechedaw.com` | ToolMart BD |
 | Seller (pending) | `pending.seller@bechedaw.com` | Pending seller application |
-| Seller (rejected) | `rejected.seller@bechedaw.com` | Rejected seller application |
+| Seller/User (rejected) | `rejected.seller@bechedaw.com` | Rejected seller application; account remains role `user` and can re-apply |
 
-> **Admin:** No admin account is created by the demo seed. Promote an existing user to `role: "admin"` in MongoDB (or use your configured admin account) before testing admin dashboards. Set a known password through registration/auth if you need to sign in.
-
-The seed also creates 12 categories, 78 enriched sample listings with 4 validated images each, delivered/paid orders with verified reviews, 15 product inquiries, favorites, testimonials, and seller applications. Re-running `npm run db:seed` is safe and idempotent.
+The seed also creates 12 categories, 78+ enriched sample listings with 4 validated images each, delivered/paid orders with verified reviews, 15 product inquiries, favorites, testimonials, seller applications, and the demo admin. Re-running `npm run db:seed` is safe and idempotent; it resets demo profile roles/statuses (including the rejected applicant as a `user`).
 
 ## Scripts
 
@@ -222,7 +237,7 @@ Base URL: `http://localhost:5000/api`
 - `/auth` — login, register, BetterAuth native endpoints, Google OAuth
 - `/users` — profile, seller applications, admin user management
 - `/categories` — public list/detail, admin CRUD
-- `/listings` — search/filter/sort/pagination, featured, seller listings, create/update/delete, admin moderation, `GET /:id/insights` (requires auth; returns similar products, more-from-seller, related categories, price insight, verified reviews, review eligibility, seller feedback)
+- `/listings` — search/filter/sort/pagination, featured, seller listings, create/update/delete, `PATCH /:id/promote` (seller self-service promotion/unpromotion, max 3 active per seller), admin moderation, `GET /:id/insights` (requires auth; returns similar products, more-from-seller, related categories, price insight, verified reviews, review eligibility, seller feedback)
 - `/orders` — create, list, detail, ship, deliver, cancel
 - `/payments` — Stripe checkout session, verify session, redirect callback, payment history
 - `/webhooks/stripe` — raw-body Stripe webhook endpoint
@@ -231,7 +246,8 @@ Base URL: `http://localhost:5000/api`
 - `/favorites` — wishlist list/toggle
 - `/cart` — cart management
 - `/reports` — listing reports
-- `/ai` — Bechedaw Assistant chat
+- `/notifications` — authenticated in-app notifications: `GET /` (items, unreadCount, pagination), `PATCH /:id/read`, `PATCH /read-all`
+- `/ai` — Bechedaw Assistant chat (returns `listedBy: "keyword-match" | "popular-fallback"` so fallback suggestions are never misrepresented as exact matches)
 - `/admin` — analytics for admin, seller, and user dashboards
 - `/testimonials` — public approved testimonials, submission, admin moderation
 
@@ -258,3 +274,35 @@ cd C:\Project\Bechedaw.com-server
 npx tsc --noEmit
 npm run db:seed
 ```
+
+## npm Packages Used
+
+### Client Dependencies
+- `next` (16.5.3), `react` (19.3.1), `react-dom` (19.3.1)
+- `better-auth` — client auth integration
+- `framer-motion` — homepage/section animations
+- `embla-carousel-react` — banner carousel
+- `lucide-react` — icons
+- `sonner` — toast notifications
+- `radix-ui`, `shadcn`, `class-variance-authority`, `cn`, `tw-animate-css`, `next-themes` — UI primitives, theming, and styling utilities
+- `mongodb` — shared database types/config used by the project
+
+### Client Dev Dependencies
+- `typescript`, `@types/node`, `@types/react`, `@types/react-dom`
+- `tailwindcss`, `@tailwindcss/turbopack`, `babel-plugin-react-compiler`
+- `eslint`, `eslint-config-next`
+
+## Recent Implementation Report
+
+Added in the latest pass:
+
+1. **DB-hydrated authentication** (`server/src/middleware/auth.middleware.ts`): every authenticated request verifies the JWT and loads the current user from MongoDB, enforcing live role, ban, seller-approval, and seller-application status.
+2. **In-app notifications module** (`server/src/modules/notifications/*`): `notifications` collection + indexes, helper service, and `/api/notifications` endpoints. Events cover listing approvals/rejections, seller application approvals/rejections, order placement, payment success/receipt, order shipped/delivered/cancelled/refunded, and wishlist price drops.
+3. **Notification bell UI** (`src/components/dashboard/NotificationBell.tsx`): dashboard header popover with unread badge, polling, mark-read, and mark-all-read.
+4. **Rejected seller normalization**: rejected applicants return to `role: "user"` (admin accounts protected), while applications stay visible to admins and rejected users see their status/re-apply on Become a Seller.
+5. **Seller listing promotion**: `PATCH /api/listings/:id/promote` plus seller listings menu/badges and toasts (limit 3 active featured listings per seller).
+6. **Real PDF receipts**: `src/lib/receipt.ts` generates and downloads a PDF 1.4 receipt from paid order details.
+7. **Footer social links**: new X logo link; removed stale SSLCommerz badge.
+8. **AI fallback honesty**: fallback popular listings are labeled in the prompt and response (`listedBy`).
+9. **Seeded demo admin**: `admin@bechedaw.com` / `Demo@1234`, plus updated seed data for rejected applicant role.
+10. **Docs refresh**: client README, server README, and server `docs/` (architecture/auth/payments/schema/API/status/changelog).
