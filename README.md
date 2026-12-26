@@ -19,7 +19,7 @@ Bechedaw.com replaces fragmented social-media buy-and-sell groups with one verif
 ## Key Features
 
 ### Marketplace & Discovery
-- **Homepage:** Hero with trust highlights, category grid, featured listings, a 4-slide auto-playing banner carousel (arrows, swipe, hover/focus pause, reduced-motion support), and dynamic testimonials.
+- **Homepage:** Hero with trust highlights, category grid, featured listings, a minimal 4-slide product-focused banner carousel (3-second auto-slide, prev/next arrows, swipe, hover/focus pause, keyboard navigation, reduced-motion support), and dynamic testimonials.
 - **Browse Listings:** Search, category, condition, location, price range, sort, and pagination powered by MongoDB queries.
 - **Listing Details:** Two-column premium layout with:
   - 4-image gallery with thumbnails, active indicator, zoom, fullscreen viewer, keyboard navigation, and broken-image fallback.
@@ -76,6 +76,7 @@ Bechedaw.com replaces fragmented social-media buy-and-sell groups with one verif
 - Floating Gemini-powered shopping assistant grounded in real approved MongoDB listings and active categories.
 - Supports doubts about products, categories, and marketplace navigation without inventing listings.
 - Private per-account chat history: signed-in admin, seller, and buyer conversations are loaded from/saved to the backend under the authenticated user, and the chat panel remounts when the account changes so one user's messages never remain visible to another. Guests keep ephemeral local chat.
+- Unified **Bechedaw AI mascot** logo (`/images/ai-mascot.png`) across the floating chat widget and all Admin/Seller dashboard **Ask AI** buttons.
 
 ## Tech Stack
 
@@ -307,3 +308,5 @@ Added in the latest pass:
 8. **AI fallback honesty**: fallback popular listings are labeled in the prompt and response (`listedBy`).
 9. **Seeded demo admin**: `admin@bechedaw.com` / `Demo@1234`, plus updated seed data for rejected applicant role.
 10. **Docs refresh**: client README, server README, and server `docs/` (architecture/auth/payments/schema/API/status/changelog).
+11. **Minimal Banner Carousel**: redesigned `BannerCarousel.tsx` and `banner-slides.ts` into a clean, product-focused 4-slide charcoal & champagne-gold split layout with 3-second autoplay and unobtrusive side arrows (removed redundant headers, floating overlays, and bottom dot/pause bar).
+12. **Unified Ask AI mascot logos**: replaced generic `Sparkles` icons with the circular `/images/ai-mascot.png` avatar across Admin & Seller dashboard headers, Admin Overview, Seller Profile, and Seller Listing Form.

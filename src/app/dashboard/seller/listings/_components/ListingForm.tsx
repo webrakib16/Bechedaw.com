@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,7 +12,6 @@ import {
   MapPin,
   Package,
   Plus,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -325,13 +325,17 @@ export default function ListingForm({
                 <button
                   type="button"
                   onClick={askAiForDescription}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand-orange/35 bg-[#fff4e5] px-2.5 py-1 text-[10.5px] font-extrabold text-brand-brown-dark transition-colors hover:border-brand-orange/60 hover:bg-[#ffecd4]"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-brand-orange/35 bg-[#fff4e5] py-0.5 pl-1 pr-2.5 text-[10.5px] font-extrabold text-brand-brown-dark transition-colors hover:border-brand-orange/60 hover:bg-[#ffecd4]"
                 >
-                  <Sparkles
-                    aria-hidden="true"
-                    className="size-3 text-brand-orange"
-                    strokeWidth={2.2}
-                  />
+                  <span className="relative block size-4.5 shrink-0 overflow-hidden rounded-full bg-white ring-1 ring-brand-orange/30">
+                    <Image
+                      src="/images/ai-mascot.png"
+                      alt=""
+                      fill
+                      sizes="18px"
+                      className="object-cover object-[50%_28%] scale-[1.22]"
+                    />
+                  </span>
                   Help me write with AI
                 </button>
               </div>

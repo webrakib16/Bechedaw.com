@@ -18,7 +18,6 @@ import {
   Search,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Star,
   Users,
   Wallet,
@@ -415,13 +414,17 @@ export default function AdminDashboardShell({
                     "I'm the admin of Bechedaw.com. Suggest practical ways to keep seller approvals and listing moderation fast while protecting marketplace trust."
                   )
                 }
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-brand-orange/35 bg-[#fff4e5] px-3 text-xs font-extrabold text-brand-brown-dark transition-colors hover:border-brand-orange/60 hover:bg-[#ffecd4]"
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-brand-orange/35 bg-[#fff4e5] px-2.5 text-xs font-extrabold text-brand-brown-dark transition-colors hover:border-brand-orange/60 hover:bg-[#ffecd4] md:pr-3.5"
               >
-                <Sparkles
-                  aria-hidden="true"
-                  className="size-4 text-brand-orange"
-                  strokeWidth={2.2}
-                />
+                <span className="relative block size-6 shrink-0 overflow-hidden rounded-full bg-white ring-1 ring-brand-orange/30">
+                  <Image
+                    src="/images/ai-mascot.png"
+                    alt=""
+                    fill
+                    sizes="24px"
+                    className="object-cover object-[50%_28%] scale-[1.22]"
+                  />
+                </span>
                 <span className="hidden md:inline">Ask AI</span>
               </button>
 

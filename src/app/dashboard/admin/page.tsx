@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -11,7 +12,6 @@ import {
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Store,
   Users,
   Wallet,
@@ -284,12 +284,17 @@ export default function AdminDashboardPage() {
             type="button"
             variant="outline"
             onClick={askAiForInsights}
-            className="h-9 gap-1.5 rounded-xl border-brand-orange/35 bg-[#fff7ee] px-3.5 text-xs font-extrabold text-brand-brown-dark hover:bg-[#ffeed8]"
+            className="h-9 gap-2 rounded-xl border-brand-orange/35 bg-[#fff7ee] pl-2 pr-3.5 text-xs font-extrabold text-brand-brown-dark hover:bg-[#ffeed8]"
           >
-            <Sparkles
-              aria-hidden="true"
-              className="size-3.5 text-brand-orange"
-            />
+            <span className="relative block size-5 shrink-0 overflow-hidden rounded-full bg-white ring-1 ring-brand-orange/30">
+              <Image
+                src="/images/ai-mascot.png"
+                alt=""
+                fill
+                sizes="20px"
+                className="object-cover object-[50%_28%] scale-[1.22]"
+              />
+            </span>
             Ask AI for Insights
           </Button>
           <Button
