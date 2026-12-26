@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
+import NotificationBell from "@/components/dashboard/NotificationBell";
 import type { UserRole } from "@/types";
 
 export type DashboardIconName =
@@ -107,32 +108,32 @@ function SidebarContent({
 }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-brand-border/70 px-5 py-5">
+      <div className="px-5 pb-1 pt-6">
         <Link
           href="/"
           onClick={onNavigate}
-          className="inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange rounded-lg"
+          className="flex items-start gap-2.5 rounded-xl pr-8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
         >
           <Image
             src="/images/bechedaw-logo.png"
-            alt="Bechedaw.com"
+            alt=""
             width={1006}
             height={1112}
-            className="h-9 w-auto object-contain"
+            priority
+            className="h-10 w-auto object-contain"
           />
-          <span className="font-sans text-lg font-extrabold tracking-[-0.04em] text-foreground">
-            Bechedaw<span className="text-brand-orange">.com</span>
+          <span className="min-w-0">
+            <span className="block font-sans text-[1.28rem] font-extrabold leading-none tracking-[-0.04em] text-brand-brown-dark">
+              Bechedaw<span className="text-brand-orange">.com</span>
+            </span>
+            <span className="mt-1.5 block text-[0.66rem] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">
+              {roleLabel}
+            </span>
           </span>
         </Link>
       </div>
 
-      <div className="px-4 pt-5">
-        <span className="inline-flex w-full items-center justify-center rounded-xl bg-secondary px-3 py-2 text-xs font-extrabold uppercase tracking-[0.12em] text-brand-brown-dark">
-          {roleLabel}
-        </span>
-      </div>
-
-      <nav aria-label="Dashboard navigation" className="mt-4 flex-1 overflow-y-auto px-3 pb-4">
+      <nav aria-label="Dashboard navigation" className="mt-5 flex-1 overflow-y-auto px-3 pb-4">
         <ul className="grid gap-1">
           {navItems.map((item) => {
             const Icon = iconMap[item.icon];
@@ -279,6 +280,7 @@ export default function DashboardShell({
           </div>
 
           <div className="flex items-center gap-3">
+            <NotificationBell />
             <div className="text-right">
               <p className="text-sm font-bold leading-tight text-foreground">
                 {displayName}

@@ -194,6 +194,18 @@ export type ApiSellerApplication = {
   updatedAt?: string;
 };
 
+export type ApiNotification = {
+  _id?: string;
+  id?: string;
+  recipientId?: string;
+  type: string;
+  title: string;
+  message: string;
+  link?: string;
+  isRead: boolean;
+  createdAt: string;
+};
+
 export type ApiPayment = {
   _id?: string;
   id?: string;
@@ -412,6 +424,25 @@ export const dashboardApi = {
     apiFetch<{ id: string; archived?: boolean }>(`/listings/${id}`, {
       method: "DELETE",
     }).then((r) => r.data),
+  promoteListing: (id: string, isFeatured = true) =>
+    apiFetch<ApiListing>(`/listings/${id}/promote`, {
+      method: "PATCH",
+      body: { isFeatured },
+    }).then((r) => r.data),
+
+  // Notifications
+  getNotifications: (limit = 20) =>
+    apiFetch<{ items: ApiNotification[]; unreadCount: number }>(
+      `/notifications?limit=${limit}`
+    ).then((r) => r.data),
+  markNotificationRead: (id: string) =>
+    apiFetch<ApiNotification>(`/notifications/${id}/read`, {
+      method: "PATCH",
+    }).then((r) => r.data),
+  markAllNotificationsRead: () =>
+    apiFetch<{ modifiedCount: number }>("/notifications/read-all", {
+      method: "PATCH",
+    }).then((r) => r.data),
 
   // Admin
   getAdminAnalytics: () =>
@@ -426,10 +457,18 @@ export const dashboardApi = {
   promoteToSeller: (id: string) =>
     apiFetch<ApiUser>(`/users/${id}/promote-seller`, { method: "PATCH" }).then((r) => r.data),
 
-  getSellerAccounts: () =>
-    apiFetch<{ items: ApiUser[] }>("/users?role=seller&limit=100").then(
+  getSellerAccounts: async () => {
+    const users = await apiFetch<{ items: ApiUser[] }>("/users?limit=100").then(
       (r) => r.data.items ?? []
-    ),
+    );
+    return users.filter(
+      (user) =>
+        user.role === "seller" ||
+        (user.sellerStatus && user.sellerStatus !== "none") ||
+        (user.sellerApplicationStatus &&
+          user.sellerApplicationStatus !== "none")
+    );
+  },
   getSellerApplications: (status = "") =>
     apiFetch<{ items: ApiSellerApplication[] }>(
       `/users/seller-applications?limit=100${status && status !== "all" ? `&status=${status}` : ""}`
