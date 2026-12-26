@@ -30,7 +30,7 @@ const highlights = [
 
 export default function Hero() {
   return (
-    <section className="relative isolate overflow-hidden bg-brand-cream pt-10 sm:pt-12 lg:pt-14">
+    <section className="relative isolate z-20 overflow-x-clip bg-brand-cream pt-10 sm:pt-12 lg:pt-14">
       {/* Themed studio backdrop using the site palette */}
       <div
         aria-hidden="true"
@@ -108,7 +108,7 @@ export default function Hero() {
         </div>
 
         {/* Feature Highlights Bar — centered on the Hero / next-section boundary */}
-        <div className="relative z-20 mt-4 translate-y-1/2 overflow-hidden rounded-2xl border border-brand-border/80 bg-white/90 shadow-[0_18px_45px_-36px_rgba(111,53,7,0.4)] backdrop-blur-md sm:mt-6">
+        <div className="relative z-30 mt-4 translate-y-1/2 overflow-hidden rounded-2xl border border-brand-border/80 bg-white/90 shadow-[0_18px_45px_-36px_rgba(111,53,7,0.4)] backdrop-blur-md sm:mt-6">
           <div className="grid grid-cols-4">
             {highlights.map((item) => {
               const Icon = item.icon;
