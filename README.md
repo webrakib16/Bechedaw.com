@@ -75,6 +75,7 @@ Bechedaw.com replaces fragmented social-media buy-and-sell groups with one verif
 ### Bechedaw Assistant (AI)
 - Floating Gemini-powered shopping assistant grounded in real approved MongoDB listings and active categories.
 - Supports doubts about products, categories, and marketplace navigation without inventing listings.
+- Private per-account chat history: signed-in admin, seller, and buyer conversations are loaded from/saved to the backend under the authenticated user, and the chat panel remounts when the account changes so one user's messages never remain visible to another. Guests keep ephemeral local chat.
 
 ## Tech Stack
 

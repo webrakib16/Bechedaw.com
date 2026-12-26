@@ -7,6 +7,7 @@ import { Send, X } from "lucide-react";
 import { ASSISTANT_OPEN_EVENT } from "@/lib/assistant";
 import { apiFetch } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -29,6 +30,25 @@ type ChatMessage = {
 type ChatResponse = {
   reply: string;
   suggestedListings?: SuggestedListing[];
+  persisted?: boolean;
+  conversationId?: string;
+};
+
+type StoredConversationMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  listings?: SuggestedListing[];
+  createdAt?: string;
+};
+
+type ConversationResponse = {
+  conversation: {
+    id: string;
+    messages: StoredConversationMessage[];
+    createdAt: string;
+    updatedAt: string;
+  } | null;
 };
 
 const QUICK_PROMPTS = [
@@ -36,6 +56,15 @@ const QUICK_PROMPTS = [
   "How does seller approval work?",
   "How do I pay securely?",
 ];
+
+function createWelcomeMessage(): ChatMessage {
+  return {
+    id: "welcome",
+    role: "assistant",
+    content:
+      "Hi! I'm Bechedaw Assistant. Tell me what you're looking for (budget, condition, or city) and I'll recommend real listings or help with buying and selling.",
+  };
+}
 
 function MascotAvatar({ sizeClass }: { sizeClass: string }) {
   return (
@@ -53,18 +82,15 @@ function MascotAvatar({ sizeClass }: { sizeClass: string }) {
   );
 }
 
-export default function BechedawAssistant() {
+function AssistantChat({ userId }: { userId: string | null }) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const messageCounter = useRef(0);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      content:
-        "Hi! I'm Bechedaw Assistant. Tell me what you're looking for (budget, condition, or city) and I'll recommend real listings or help with buying and selling.",
-    },
+  const loadedUserIdRef = useRef<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    createWelcomeMessage(),
   ]);
 
   useEffect(() => {
@@ -77,6 +103,44 @@ export default function BechedawAssistant() {
     return () =>
       window.removeEventListener(ASSISTANT_OPEN_EVENT, handleAssistantOpen);
   }, []);
+
+  // Load this authenticated user's own private conversation when the panel
+  // opens. Guests keep a local, unsaved conversation.
+  useEffect(() => {
+    if (!open || !userId || loadedUserIdRef.current === userId) return;
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      setHistoryLoading(true);
+      apiFetch<ConversationResponse>("/ai/conversation")
+        .then((res) => {
+          if (cancelled) return;
+          const stored = res.data.conversation?.messages ?? [];
+          setMessages([
+            createWelcomeMessage(),
+            ...stored.map((entry) => ({
+              id: entry.id,
+              role: entry.role,
+              content: entry.content,
+              listings: entry.listings,
+            })),
+          ]);
+          loadedUserIdRef.current = userId;
+        })
+        .catch(() => {
+          // Keep the welcome screen if history cannot load; chat still works.
+        })
+        .finally(() => {
+          if (!cancelled) setHistoryLoading(false);
+        });
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, userId]);
 
   async function sendMessage(text: string) {
     const trimmed = text.trim();
@@ -111,7 +175,9 @@ export default function BechedawAssistant() {
     try {
       const res = await apiFetch<ChatResponse>("/ai/chat", {
         method: "POST",
-        body: { message: trimmed, history },
+        // Authenticated users always continue their private server-stored
+        // conversation; client history is only sent for guest sessions.
+        body: userId ? { message: trimmed } : { message: trimmed, history },
       });
 
       setMessages((prev) => [
@@ -185,81 +251,90 @@ export default function BechedawAssistant() {
 
           {/* Messages Area */}
           <div className="flex-1 space-y-4 overflow-y-auto bg-gradient-to-b from-[#fdf8f2] to-[#faf2e8] p-4">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex flex-col gap-2 ${
-                  msg.role === "user" ? "items-end" : "items-start"
-                }`}
-              >
-                <div
-                  className={`flex max-w-[92%] items-end gap-2 ${
-                    msg.role === "user" ? "flex-row-reverse" : "flex-row"
-                  }`}
-                >
-                  {msg.role === "assistant" ? (
-                    <MascotAvatar sizeClass="size-6 mb-0.5 ring-brand-border" />
-                  ) : null}
-
+            {historyLoading ? (
+              <div className="flex items-center justify-center gap-2 py-12 text-xs font-medium text-muted-foreground">
+                <Spinner className="size-4 text-brand-brown-dark" />
+                Loading your private conversation...
+              </div>
+            ) : (
+              <>
+                {messages.map((msg) => (
                   <div
-                    className={`whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[0.86rem] leading-[1.55] shadow-[0_4px_14px_-10px_rgba(34,24,18,0.2)] ${
-                      msg.role === "user"
-                        ? "rounded-br-md bg-brand-brown-dark text-white"
-                        : "rounded-bl-md border border-brand-border/80 bg-white text-foreground"
+                    key={msg.id}
+                    className={`flex flex-col gap-2 ${
+                      msg.role === "user" ? "items-end" : "items-start"
                     }`}
                   >
-                    {msg.content}
-                  </div>
-                </div>
+                    <div
+                      className={`flex max-w-[92%] items-end gap-2 ${
+                        msg.role === "user" ? "flex-row-reverse" : "flex-row"
+                      }`}
+                    >
+                      {msg.role === "assistant" ? (
+                        <MascotAvatar sizeClass="size-6 mb-0.5 ring-brand-border" />
+                      ) : null}
 
-                {msg.listings && msg.listings.length > 0 ? (
-                  <div className="grid w-full max-w-[88%] gap-2 pl-8">
-                    {msg.listings.slice(0, 3).map((item) => (
-                      <Link
-                        key={item.id}
-                        href={`/listings/${item.id}`}
-                        onClick={() => setOpen(false)}
-                        className="group block rounded-xl border border-brand-border/80 bg-white px-3 py-2.5 text-xs shadow-xs transition-all hover:-translate-y-0.5 hover:border-brand-orange/70 hover:shadow-sm"
+                      <div
+                        className={`whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[0.86rem] leading-[1.55] shadow-[0_4px_14px_-10px_rgba(34,24,18,0.2)] ${
+                          msg.role === "user"
+                            ? "rounded-br-md bg-brand-brown-dark text-white"
+                            : "rounded-bl-md border border-brand-border/80 bg-white text-foreground"
+                        }`}
                       >
-                        <p className="truncate font-bold text-foreground group-hover:text-brand-brown-dark">
-                          {item.title}
-                        </p>
-                        <p className="mt-0.5 text-[0.72rem] text-muted-foreground">
-                          <span className="font-bold text-brand-brown-dark">
-                            {formatPrice(item.price)}
-                          </span>{" "}
-                          • {item.condition} • {item.location}
-                        </p>
-                      </Link>
+                        {msg.content}
+                      </div>
+                    </div>
+
+                    {msg.listings && msg.listings.length > 0 ? (
+                      <div className="grid w-full max-w-[88%] gap-2 pl-8">
+                        {msg.listings.slice(0, 3).map((item) => (
+                          <Link
+                            key={item.id}
+                            href={`/listings/${item.id}`}
+                            onClick={() => setOpen(false)}
+                            className="group block rounded-xl border border-brand-border/80 bg-white px-3 py-2.5 text-xs shadow-xs transition-all hover:-translate-y-0.5 hover:border-brand-orange/70 hover:shadow-sm"
+                          >
+                            <p className="truncate font-bold text-foreground group-hover:text-brand-brown-dark">
+                              {item.title}
+                            </p>
+                            <p className="mt-0.5 text-[0.72rem] text-muted-foreground">
+                              <span className="font-bold text-brand-brown-dark">
+                                {formatPrice(item.price)}
+                              </span>{" "}
+                              • {item.condition} • {item.location}
+                            </p>
+                          </Link>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+
+                {loading ? (
+                  <div className="flex items-center gap-2 pl-8">
+                    <div className="flex w-fit items-center gap-2 rounded-2xl rounded-bl-md border border-brand-border/80 bg-white px-3.5 py-2.5 text-xs font-medium text-muted-foreground shadow-xs">
+                      <Spinner className="size-3.5 text-brand-brown-dark" />
+                      Thinking...
+                    </div>
+                  </div>
+                ) : null}
+
+                {messages.length === 1 ? (
+                  <div className="flex flex-wrap gap-2 pl-8 pt-0.5">
+                    {QUICK_PROMPTS.map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => void sendMessage(prompt)}
+                        className="cursor-pointer rounded-full border border-brand-border bg-white/95 px-3.5 py-1.5 text-[0.74rem] font-semibold text-brand-brown-dark shadow-[0_2px_8px_-6px_rgba(111,53,7,0.3)] transition-all hover:-translate-y-0.5 hover:border-brand-orange hover:bg-secondary"
+                      >
+                        {prompt}
+                      </button>
                     ))}
                   </div>
                 ) : null}
-              </div>
-            ))}
-
-            {loading ? (
-              <div className="flex items-center gap-2 pl-8">
-                <div className="flex w-fit items-center gap-2 rounded-2xl rounded-bl-md border border-brand-border/80 bg-white px-3.5 py-2.5 text-xs font-medium text-muted-foreground shadow-xs">
-                  <Spinner className="size-3.5 text-brand-brown-dark" />
-                  Thinking...
-                </div>
-              </div>
-            ) : null}
-
-            {messages.length === 1 ? (
-              <div className="flex flex-wrap gap-2 pl-8 pt-0.5">
-                {QUICK_PROMPTS.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    onClick={() => void sendMessage(prompt)}
-                    className="cursor-pointer rounded-full border border-brand-border bg-white/95 px-3.5 py-1.5 text-[0.74rem] font-semibold text-brand-brown-dark shadow-[0_2px_8px_-6px_rgba(111,53,7,0.3)] transition-all hover:-translate-y-0.5 hover:border-brand-orange hover:bg-secondary"
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-            ) : null}
+              </>
+            )}
           </div>
 
           {/* Sleek Pill Input Footer */}
@@ -273,12 +348,12 @@ export default function BechedawAssistant() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask about listings or how it works..."
                 aria-label="Message Bechedaw Assistant"
-                disabled={loading}
+                disabled={loading || historyLoading}
                 className="h-full flex-1 border-0 bg-transparent px-0 pr-2 text-sm shadow-none focus-visible:border-0 focus-visible:ring-0"
               />
               <button
                 type="submit"
-                disabled={loading || !input.trim()}
+                disabled={loading || historyLoading || !input.trim()}
                 aria-label="Send message"
                 className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-brown-dark text-white transition-all hover:bg-[#5c2c06] disabled:cursor-not-allowed disabled:opacity-45"
               >
@@ -323,4 +398,13 @@ export default function BechedawAssistant() {
       </div>
     </>
   );
+}
+
+/**
+ * Remount the chat panel whenever the authenticated account changes so one
+ * user's messages can never remain visible after switching accounts/logout.
+ */
+export default function BechedawAssistant() {
+  const { user } = useAuth();
+  return <AssistantChat key={user?.id ?? "guest"} userId={user?.id ?? null} />;
 }
