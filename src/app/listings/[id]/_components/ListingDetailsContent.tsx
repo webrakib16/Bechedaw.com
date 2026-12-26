@@ -33,11 +33,10 @@ import type { ListingInsights, ListingWithDetails } from "@/types";
 import BuyNowButton from "./BuyNowButton";
 import ListingGallery from "./ListingGallery";
 import ListingInquiries from "./ListingInquiries";
+import ListingReviews from "./ListingReviews";
 import ListingSpecsAndDelivery from "./ListingSpecsAndDelivery";
-import PriceComparisonCard from "./PriceComparisonCard";
-import RelatedListingsSection, {
-  recordRecentlyViewed,
-} from "./RelatedListingsSection";
+import PriceInsightCard from "./PriceInsightCard";
+import RelatedListingsSection from "./RelatedListingsSection";
 import ReportListingDialog from "./ReportListingDialog";
 import SellerCard from "./SellerCard";
 
@@ -50,6 +49,7 @@ export default function ListingDetailsContent({ id }: { id: string }) {
   const [cartBusy, setCartBusy] = useState(false);
   const [listing, setListing] = useState<ListingWithDetails | null>(null);
   const [insights, setInsights] = useState<ListingInsights | null>(null);
+  const [insightsLoading, setInsightsLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -74,6 +74,12 @@ export default function ListingDetailsContent({ id }: { id: string }) {
     }
   }
 
+  async function refreshInsights() {
+    if (!listing) return;
+    const insightData = await fetchListingInsights(listing.id);
+    if (insightData) setInsights(insightData);
+  }
+
   useEffect(() => {
     let active = true;
 
@@ -82,10 +88,15 @@ export default function ListingDetailsContent({ id }: { id: string }) {
         if (!active) return;
         setListing(data);
         if (data) {
-          recordRecentlyViewed(data.id);
-          void fetchListingInsights(data.id).then((insightData) => {
-            if (active) setInsights(insightData);
-          });
+          fetchListingInsights(data.id)
+            .then((insightData) => {
+              if (active && insightData) setInsights(insightData);
+            })
+            .finally(() => {
+              if (active) setInsightsLoading(false);
+            });
+        } else {
+          setInsightsLoading(false);
         }
       })
       .catch((cause) => {
@@ -94,6 +105,7 @@ export default function ListingDetailsContent({ id }: { id: string }) {
           router.replace(getSignInHref(`/listings/${id}`));
           return;
         }
+        setInsightsLoading(false);
         setError(
           cause instanceof Error
             ? cause.message
@@ -142,6 +154,8 @@ export default function ListingDetailsContent({ id }: { id: string }) {
                 onClick={() => {
                   setLoading(true);
                   setError(null);
+                  setInsights(null);
+                  setInsightsLoading(true);
                   setReloadKey((key) => key + 1);
                 }}
                 className="h-11 rounded-xl bg-brand-brown-dark px-6 text-sm font-bold text-white hover:bg-[#5c2c06]"
@@ -190,6 +204,7 @@ export default function ListingDetailsContent({ id }: { id: string }) {
 
   const hasDiscount =
     typeof listing.originalPrice === "number" &&
+    Number.isFinite(listing.originalPrice) &&
     listing.originalPrice > listing.price;
   const discountPercent = hasDiscount
     ? Math.round(
@@ -197,12 +212,14 @@ export default function ListingDetailsContent({ id }: { id: string }) {
       )
     : 0;
   const isOwner = user?.id === listing.sellerId;
+  const inCart = isInCart(listing.id);
+  const favorite = isFavorite(listing.id);
 
   return (
     <>
       <Navbar />
-      <main className="flex-1 bg-background">
-        <div className="mx-auto w-full max-w-[1600px] px-5 py-8 sm:px-6 md:px-8 lg:px-12 lg:py-12 2xl:px-16">
+      <main className="flex-1 overflow-x-hidden bg-background">
+        <div className="mx-auto w-full max-w-[1600px] px-5 py-7 sm:px-6 md:px-8 lg:px-12 lg:py-10 2xl:px-16">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <BackButton fallbackHref="/browse" label="Back" />
             {!isOwner ? <ReportListingDialog listingId={listing.id} /> : null}
@@ -212,7 +229,10 @@ export default function ListingDetailsContent({ id }: { id: string }) {
             aria-label="Breadcrumb"
             className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
           >
-            <Link href="/" className="transition-colors hover:text-brand-brown-dark">
+            <Link
+              href="/"
+              className="transition-colors hover:text-brand-brown-dark"
+            >
               Home
             </Link>
             <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
@@ -224,26 +244,35 @@ export default function ListingDetailsContent({ id }: { id: string }) {
             </Link>
             <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
             <Link
-              href={`/browse?category=${listing.category.slug}`}
+              href={`/browse?category=${encodeURIComponent(listing.category.slug)}`}
               className="transition-colors hover:text-brand-brown-dark"
             >
               {listing.category.name}
             </Link>
             <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="max-w-[16rem] truncate text-foreground/80">
+            <span
+              aria-current="page"
+              className="max-w-[16rem] truncate text-foreground/80"
+            >
               {listing.title}
             </span>
           </nav>
 
-          <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-10">
-            <ListingGallery
-              images={listing.images}
-              videoUrl={listing.videoUrl}
-              title={listing.title}
-            />
+          {/* Main product details & gallery */}
+          <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-10">
+            <div className="min-w-0">
+              <ListingGallery
+                images={listing.images}
+                videoUrl={listing.videoUrl}
+                title={listing.title}
+              />
+            </div>
 
-            <div className="grid gap-5">
-              <section className="rounded-2xl border border-brand-border/80 bg-white p-5 sm:p-7">
+            <div className="grid min-w-0 content-start gap-5">
+              <section
+                aria-labelledby="listing-title"
+                className="min-w-0 rounded-2xl border border-brand-border/80 bg-white p-5 sm:p-7"
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <ConditionBadge condition={listing.condition} />
                   {listing.isNegotiable ? (
@@ -252,18 +281,21 @@ export default function ListingDetailsContent({ id }: { id: string }) {
                     </span>
                   ) : null}
                   <Link
-                    href={`/browse?category=${listing.category.slug}`}
+                    href={`/browse?category=${encodeURIComponent(listing.category.slug)}`}
                     className="rounded-full bg-secondary px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-brand-brown-dark transition-colors hover:bg-accent"
                   >
                     {listing.category.name}
                   </Link>
                 </div>
 
-                <h1 className="mt-4 font-sans text-2xl font-extrabold leading-[1.15] tracking-[-0.035em] text-foreground sm:text-3xl">
+                <h1
+                  id="listing-title"
+                  className="mt-4 break-words font-sans text-2xl font-extrabold leading-[1.15] tracking-[-0.035em] text-foreground sm:text-3xl"
+                >
                   {listing.title}
                 </h1>
 
-                <div className="mt-3 flex flex-wrap items-baseline gap-3">
+                <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <p className="text-3xl font-extrabold tracking-[-0.03em] text-brand-brown-dark">
                     {formatPrice(listing.price)}
                   </p>
@@ -280,13 +312,13 @@ export default function ListingDetailsContent({ id }: { id: string }) {
                 </div>
 
                 <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                  <div className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
                     <MapPin
                       aria-hidden="true"
                       className="size-4 shrink-0 text-brand-orange"
                     />
                     <dt className="sr-only">Location</dt>
-                    <dd>{listing.location}</dd>
+                    <dd className="truncate">{listing.location}</dd>
                   </div>
                   <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
                     <Eye
@@ -294,7 +326,9 @@ export default function ListingDetailsContent({ id }: { id: string }) {
                       className="size-4 shrink-0 text-brand-orange"
                     />
                     <dt className="sr-only">Views</dt>
-                    <dd>{listing.views} views</dd>
+                    <dd>
+                      {listing.views} {listing.views === 1 ? "view" : "views"}
+                    </dd>
                   </div>
                   <div className="flex items-center gap-2.5 text-sm text-muted-foreground sm:col-span-2">
                     <CalendarDays
@@ -311,10 +345,11 @@ export default function ListingDetailsContent({ id }: { id: string }) {
                 <h2 className="text-sm font-extrabold uppercase tracking-[0.1em] text-muted-foreground">
                   Description
                 </h2>
-                <p className="mt-3 whitespace-pre-line text-[0.95rem] leading-relaxed text-foreground/80">
+                <p className="mt-3 whitespace-pre-line break-words text-[0.95rem] leading-relaxed text-foreground/80">
                   {listing.description}
                 </p>
 
+                {/* Purchase actions */}
                 <div className="mt-6 grid gap-3">
                   <BuyNowButton id={listing.id} title={listing.title} />
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -326,31 +361,42 @@ export default function ListingDetailsContent({ id }: { id: string }) {
                       className="h-11 rounded-xl border-brand-border bg-white text-sm font-bold text-brand-brown-dark hover:bg-secondary"
                     >
                       <ShoppingCart aria-hidden="true" className="size-4" />
-                      {isInCart(listing.id) ? "Added to Cart" : "Add to Cart"}
+                      {cartBusy
+                        ? "Adding..."
+                        : inCart
+                          ? "Added to Cart"
+                          : "Add to Cart"}
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       onClick={() => void handleWishlist()}
                       disabled={wishlistBusy}
+                      aria-pressed={favorite}
                       className="h-11 rounded-xl border-brand-border bg-white text-sm font-bold text-brand-brown-dark hover:bg-secondary"
                     >
                       <Heart
                         aria-hidden="true"
                         className={`size-4 ${
-                          isFavorite(listing.id)
+                          favorite
                             ? "fill-brand-orange text-brand-orange"
                             : ""
                         }`}
                       />
-                      {isFavorite(listing.id)
-                        ? "Saved to Wishlist"
-                        : "Add to Wishlist"}
+                      {wishlistBusy
+                        ? "Saving..."
+                        : favorite
+                          ? "Saved to Wishlist"
+                          : "Add to Wishlist"}
                     </Button>
                   </div>
-                  <p className="mt-1 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-                    <LockKeyhole aria-hidden="true" className="size-3.5" />
-                    Secure checkout with Stripe — payments are verified server-side.
+                  <p className="mt-1 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+                    <LockKeyhole
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0"
+                    />
+                    Secure checkout with Stripe — payments are verified
+                    server-side.
                   </p>
                 </div>
               </section>
@@ -359,23 +405,32 @@ export default function ListingDetailsContent({ id }: { id: string }) {
             </div>
           </div>
 
-          <div className="mt-8 grid gap-5">
+          <div className="mt-8 grid min-w-0 grid-cols-1 gap-5">
             <ListingSpecsAndDelivery listing={listing} />
 
-            <PriceComparisonCard
+            <PriceInsightCard
               currentPrice={listing.price}
-              originalPrice={listing.originalPrice}
               comparison={insights?.priceComparison}
+              loading={insightsLoading}
             />
 
-            <ListingInquiries listingId={listing.id} sellerId={listing.sellerId} />
+            <ListingReviews
+              insights={insights}
+              loading={insightsLoading}
+              onReviewSubmitted={refreshInsights}
+            />
+
+            <ListingInquiries
+              listingId={listing.id}
+              sellerId={listing.sellerId}
+            />
           </div>
 
           <RelatedListingsSection
-            currentId={listing.id}
             similarProducts={insights?.similarProducts ?? []}
             moreFromSeller={insights?.moreFromSeller ?? []}
             relatedCategories={insights?.relatedCategories ?? []}
+            loading={insightsLoading}
           />
         </div>
       </main>

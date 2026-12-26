@@ -7,9 +7,14 @@ import type {
   ListingDelivery,
   ListingInsights,
   ListingQuery,
+  ListingReviewItem,
+  ListingReviewSummary,
   ListingStatus,
   ListingWithDetails,
   PriceComparison,
+  ReviewEligibility,
+  SellerFeedback,
+  SellerFeedbackReview,
   SellerStats,
   Testimonial,
 } from "@/types";
@@ -169,24 +174,86 @@ export function mapListing(raw: RawListing): ListingWithDetails {
   };
 }
 
+type RawListingInsights = {
+  similarProducts?: RawListing[];
+  moreFromSeller?: RawListing[];
+  relatedCategories?: RawCategory[];
+  priceComparison?: PriceComparison;
+  reviews?: ListingReviewItem[];
+  reviewSummary?: ListingReviewSummary;
+  reviewEligibility?: ReviewEligibility;
+  sellerFeedback?: Partial<SellerFeedback> & { reviews?: SellerFeedbackReview[] };
+};
+
+const EMPTY_PRICE_COMPARISON: PriceComparison = {
+  sufficientData: false,
+  count: 0,
+  minPrice: null,
+  maxPrice: null,
+  averagePrice: null,
+  comparables: [],
+};
+
 export async function fetchListingInsights(id: string): Promise<ListingInsights | null> {
   try {
-    const res = await apiFetch<{
-      similarProducts: RawListing[];
-      moreFromSeller: RawListing[];
-      relatedCategories: RawCategory[];
-      priceComparison: PriceComparison;
-    }>(`/listings/${encodeURIComponent(id)}/insights`);
+    const res = await apiFetch<RawListingInsights>(
+      `/listings/${encodeURIComponent(id)}/insights`
+    );
     if (!res.data) return null;
+    const data = res.data;
     return {
-      similarProducts: (res.data.similarProducts ?? []).map(mapListing),
-      moreFromSeller: (res.data.moreFromSeller ?? []).map(mapListing),
-      relatedCategories: (res.data.relatedCategories ?? []).map(mapCategory),
-      priceComparison: res.data.priceComparison,
+      similarProducts: (data.similarProducts ?? []).map(mapListing),
+      moreFromSeller: (data.moreFromSeller ?? []).map(mapListing),
+      relatedCategories: (data.relatedCategories ?? []).map(mapCategory),
+      priceComparison: data.priceComparison ?? EMPTY_PRICE_COMPARISON,
+      reviews: Array.isArray(data.reviews) ? data.reviews : [],
+      reviewSummary: data.reviewSummary ?? {
+        averageRating: null,
+        reviewCount: 0,
+      },
+      reviewEligibility: data.reviewEligibility ?? {
+        eligible: false,
+        reason: "no-order",
+        alreadyReviewed: false,
+      },
+      sellerFeedback: {
+        averageRating: data.sellerFeedback?.averageRating ?? null,
+        reviewCount: data.sellerFeedback?.reviewCount ?? 0,
+        reviews: Array.isArray(data.sellerFeedback?.reviews)
+          ? data.sellerFeedback.reviews
+          : [],
+      },
     };
   } catch {
     return null;
   }
+}
+
+export type SubmittedReview = {
+  _id?: string;
+  id?: string;
+  orderId?: string;
+  listingId?: string;
+  rating: number;
+  comment?: string;
+  content?: string;
+  verifiedPurchase?: boolean;
+  createdAt?: string;
+};
+
+/**
+ * Submit a verified-buyer review. The backend enforces that the order belongs
+ * to the signed-in buyer, is delivered, is paid, and has not been reviewed yet.
+ */
+export async function submitProductReview(input: {
+  orderId: string;
+  rating: number;
+  comment: string;
+}) {
+  return apiFetch<SubmittedReview>("/reviews", {
+    method: "POST",
+    body: input,
+  });
 }
 
 export type PublicSellerProfileResponse = {
@@ -245,14 +312,14 @@ export async function fetchListingInquiries(listingId: string): Promise<ProductI
 export async function submitProductInquiry(listingId: string, question: string) {
   return apiFetch<ProductInquiry>("/inquiries", {
     method: "POST",
-    body: JSON.stringify({ listingId, question }),
+    body: { listingId, question },
   });
 }
 
 export async function replyProductInquiry(inquiryId: string, reply: string) {
   return apiFetch<ProductInquiry>(`/inquiries/${encodeURIComponent(inquiryId)}/reply`, {
     method: "PATCH",
-    body: JSON.stringify({ reply }),
+    body: { reply },
   });
 }
 
@@ -270,7 +337,7 @@ export async function submitListingReport(
 ) {
   return apiFetch("/reports", {
     method: "POST",
-    body: JSON.stringify({ listingId, reason, details }),
+    body: { listingId, reason, details },
   });
 }
 

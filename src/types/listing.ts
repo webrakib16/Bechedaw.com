@@ -66,9 +66,56 @@ export type PriceComparison = {
   }[];
 };
 
+export type ListingReviewItem = {
+  id: string;
+  listingId: string;
+  listingTitle?: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  verifiedPurchase: boolean;
+  reviewerName: string;
+  reviewerAvatar?: string;
+};
+
+export type ListingReviewSummary = {
+  averageRating: number | null;
+  reviewCount: number;
+};
+
+export type ReviewEligibilityReason =
+  | "eligible"
+  | "no-order"
+  | "not-delivered"
+  | "not-paid"
+  | "already-reviewed"
+  | "own-listing"
+  | null;
+
+export type ReviewEligibility = {
+  eligible: boolean;
+  orderId?: string;
+  reason: ReviewEligibilityReason;
+  alreadyReviewed: boolean;
+};
+
+export type SellerFeedbackReview = ListingReviewItem & {
+  listingTitle?: string;
+};
+
+export type SellerFeedback = {
+  averageRating: number | null;
+  reviewCount: number;
+  reviews: SellerFeedbackReview[];
+};
+
 export type ListingInsights = {
   similarProducts: ListingWithDetails[];
   moreFromSeller: ListingWithDetails[];
   relatedCategories: Category[];
   priceComparison: PriceComparison;
+  reviews: ListingReviewItem[];
+  reviewSummary: ListingReviewSummary;
+  reviewEligibility: ReviewEligibility;
+  sellerFeedback: SellerFeedback;
 };

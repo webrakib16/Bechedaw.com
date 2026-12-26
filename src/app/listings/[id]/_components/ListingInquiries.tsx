@@ -25,6 +25,7 @@ export default function ListingInquiries({
   const [loading, setLoading] = useState(true);
   const [question, setQuestion] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyingId, setReplyingId] = useState<string | null>(null);
 
@@ -47,8 +48,9 @@ export default function ListingInquiries({
   async function handleAsk(e: FormEvent) {
     e.preventDefault();
     const trimmed = question.trim();
+    setAskError(null);
     if (trimmed.length < 5) {
-      toast.error("Please write at least 5 characters for your question.");
+      setAskError("Please write at least 5 characters for your question.");
       return;
     }
     setSubmitting(true);
@@ -60,9 +62,10 @@ export default function ListingInquiries({
       setQuestion("");
       toast.success("Your question has been sent to the seller.");
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Could not send question."
-      );
+      const message =
+        error instanceof Error ? error.message : "Could not send question.";
+      setAskError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -79,7 +82,9 @@ export default function ListingInquiries({
       const res = await replyProductInquiry(inquiryId, text);
       if (res.data) {
         setInquiries((prev) =>
-          prev.map((item) => (item._id === inquiryId ? res.data! : item))
+          prev.map((item) =>
+            item._id === inquiryId ? { ...item, ...res.data! } : item
+          )
         );
       }
       setReplyDrafts((prev) => ({ ...prev, [inquiryId]: "" }));
@@ -96,57 +101,99 @@ export default function ListingInquiries({
   return (
     <section
       aria-labelledby="inquiries-heading"
-      className="rounded-2xl border border-brand-border/80 bg-white p-5 sm:p-6"
+      className="min-w-0 rounded-2xl border border-brand-border/80 bg-white p-5 sm:p-6"
     >
-      <h2
-        id="inquiries-heading"
-        className="inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.1em] text-muted-foreground"
-      >
-        <MessageSquare className="size-4 text-brand-orange" />
-        Ask Seller / Product Inquiries
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id="inquiries-heading"
+          className="inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.1em] text-muted-foreground"
+        >
+          <MessageSquare
+            aria-hidden="true"
+            className="size-4 text-brand-orange"
+          />
+          Ask Seller / Product Inquiries
+        </h2>
+        {!loading && inquiries.length > 0 ? (
+          <span className="rounded-full bg-secondary px-2.5 py-1 text-[0.68rem] font-bold text-brand-brown-dark">
+            {inquiries.length}{" "}
+            {inquiries.length === 1 ? "question" : "questions"}
+          </span>
+        ) : null}
+      </div>
+
+      <p className="mt-2 text-sm text-muted-foreground">
+        Ask the seller about condition, included accessories, pickup times or
+        anything else you want to confirm before buying.
+      </p>
 
       {!isSellerOrAdmin ? (
-        <form onSubmit={handleAsk} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-          <input
-            type="text"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            maxLength={1000}
-            placeholder="Ask about condition, accessories, pickup time, or warranty..."
-            aria-label="Ask the seller a question"
-            className="h-11 flex-1 rounded-xl border border-brand-border bg-background/50 px-3.5 text-sm outline-none focus:border-brand-orange"
-          />
-          <Button
-            type="submit"
-            disabled={submitting}
-            className="h-11 shrink-0 gap-1.5 rounded-xl bg-brand-brown-dark px-5 text-sm font-bold text-white hover:bg-[#5c2c06]"
-          >
-            <Send className="size-4" />
-            {submitting ? "Sending..." : "Ask Seller"}
-          </Button>
+        <form onSubmit={handleAsk} className="mt-4">
+          <label htmlFor="listing-inquiry-question" className="sr-only">
+            Ask the seller a question
+          </label>
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <input
+              id="listing-inquiry-question"
+              type="text"
+              value={question}
+              onChange={(e) => {
+                setQuestion(e.target.value);
+                if (askError) setAskError(null);
+              }}
+              maxLength={1000}
+              placeholder="Ask about condition, accessories, pickup time, or warranty..."
+              className="h-11 min-w-0 flex-1 rounded-xl border border-brand-border bg-background/50 px-3.5 text-sm outline-none focus:border-brand-orange focus-visible:ring-2 focus-visible:ring-brand-orange/20"
+            />
+            <Button
+              type="submit"
+              disabled={submitting}
+              className="h-11 shrink-0 gap-1.5 rounded-xl bg-brand-brown-dark px-5 text-sm font-bold text-white hover:bg-[#5c2c06]"
+            >
+              <Send aria-hidden="true" className="size-4" />
+              {submitting ? "Sending..." : "Ask Seller"}
+            </Button>
+          </div>
+          {askError ? (
+            <p
+              role="alert"
+              className="mt-2 text-xs font-semibold text-red-600"
+            >
+              {askError}
+            </p>
+          ) : null}
         </form>
       ) : null}
 
-      <div className="mt-5">
+      <div className="mt-5" aria-live="polite">
         {loading ? (
-          <p className="text-sm text-muted-foreground">Loading questions...</p>
+          <div className="grid gap-3" aria-busy="true">
+            <div className="h-20 animate-pulse rounded-xl bg-secondary/70" />
+            <div className="h-20 animate-pulse rounded-xl bg-secondary/70" />
+          </div>
         ) : inquiries.length === 0 ? (
           <p className="rounded-xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground">
-            No questions have been answered for this listing yet. Be the first to ask!
+            No questions have been answered for this listing yet. Be the first
+            to ask!
           </p>
         ) : (
-          <ul className="grid gap-3">
+          <ul className="grid grid-cols-1 gap-3">
             {inquiries.map((item) => (
               <li
                 key={item._id}
                 className="rounded-xl border border-brand-border/70 bg-background/50 p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="font-bold text-foreground">{item.buyerName}</span>
-                  <span>{formatDate(item.createdAt)}</span>
+                  <span className="font-bold text-foreground">
+                    {item.buyerName}
+                  </span>
+                  <time dateTime={item.createdAt}>
+                    {formatDate(item.createdAt)}
+                  </time>
                 </div>
-                <p className="mt-1.5 text-sm text-foreground/90">{item.question}</p>
+                <p className="mt-1.5 text-sm text-foreground/90">
+                  {item.question}
+                </p>
 
                 {item.reply ? (
                   <div className="mt-3 rounded-lg border border-brand-orange/25 bg-[#fff7ed] p-3">
@@ -154,11 +201,17 @@ export default function ListingInquiries({
                       Seller Reply
                       {item.repliedAt ? ` · ${formatDate(item.repliedAt)}` : ""}
                     </p>
-                    <p className="mt-1 text-sm text-foreground/90">{item.reply}</p>
+                    <p className="mt-1 text-sm text-foreground/90">
+                      {item.reply}
+                    </p>
                   </div>
                 ) : isSellerOrAdmin ? (
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                    <label htmlFor={`inquiry-reply-${item._id}`} className="sr-only">
+                      Reply to {item.buyerName}&apos;s question
+                    </label>
                     <input
+                      id={`inquiry-reply-${item._id}`}
                       type="text"
                       value={replyDrafts[item._id] ?? ""}
                       onChange={(e) =>
@@ -168,7 +221,7 @@ export default function ListingInquiries({
                         }))
                       }
                       placeholder="Write your reply..."
-                      className="h-9 flex-1 rounded-lg border border-brand-border bg-white px-3 text-sm outline-none focus:border-brand-orange"
+                      className="h-9 min-w-0 flex-1 rounded-lg border border-brand-border bg-white px-3 text-sm outline-none focus:border-brand-orange"
                     />
                     <Button
                       type="button"
