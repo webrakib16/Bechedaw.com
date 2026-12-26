@@ -32,19 +32,31 @@ const highlights = [
 
 export default function Hero() {
   return (
-    <section className="relative overflow-x-clip bg-brand-cream pt-10 sm:pt-12 lg:pt-16">
-      {/* Ambient background (clipped separately so overlapped elements can bleed out) */}
+    <section className="relative isolate overflow-hidden bg-brand-cream pt-10 sm:pt-12 lg:pt-16">
+      {/* Full-bleed background with products spread across the hero */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
         <div className="hero-grid-paper absolute inset-0 opacity-45" />
+        <Image
+          src="/images/hero-goods.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="select-none object-cover object-[62%_58%] opacity-80 mix-blend-multiply sm:object-[65%_52%] lg:object-[58%_50%]"
+        />
+        {/* Keep the left-hand copy readable while products show through */}
+        <div className="absolute inset-0 bg-brand-cream/55 sm:bg-brand-cream/20 lg:bg-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-cream via-brand-cream/85 to-brand-cream/15 sm:via-brand-cream/70 lg:via-brand-cream/35 lg:to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-brand-cream to-transparent" />
         <div className="absolute -top-40 right-0 size-[520px] rounded-full bg-brand-orange/10 blur-[120px]" />
         <div className="absolute -bottom-24 left-0 size-[380px] rounded-full bg-brand-brown/10 blur-[110px]" />
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-[1600px] px-5 sm:px-6 md:px-8 lg:px-12 2xl:px-16">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10 xl:gap-14">
+        <div className="relative grid items-center gap-12 lg:min-h-[30rem] lg:grid-cols-12 lg:gap-10 xl:gap-14">
           {/* Left: Copy & CTAs */}
           <div className="flex flex-col items-start lg:col-span-6">
             <div className="inline-flex items-center rounded-full border border-brand-border bg-white/90 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.16em] text-brand-brown shadow-[0_8px_20px_-16px_rgba(111,53,7,0.5)] backdrop-blur-sm sm:text-[0.8rem]">
@@ -92,63 +104,41 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Right: Product Visual */}
-          <div className="isolate relative mx-auto w-full max-w-[680px] lg:col-span-6 lg:max-w-none">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-6 -z-10 rounded-[3rem] bg-gradient-to-tr from-brand-orange/15 via-[#fde3cc]/70 to-transparent blur-2xl"
-            />
+          {/* Floating trust cards — detached from any product card */}
+          <div className="pointer-events-none absolute right-0 top-2 z-20 hidden items-center gap-3 rounded-2xl border border-brand-border/80 bg-white/95 p-3.5 shadow-[0_20px_45px_-24px_rgba(111,53,7,0.45)] backdrop-blur-sm lg:flex">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fde3cc] text-brand-brown-dark">
+              <BadgeCheck
+                aria-hidden="true"
+                className="size-5"
+                strokeWidth={2}
+              />
+            </span>
+            <span>
+              <span className="block text-xs font-medium text-muted-foreground">
+                Admin-Approved
+              </span>
+              <span className="block text-sm font-extrabold text-foreground">
+                Verified Sellers
+              </span>
+            </span>
+          </div>
 
-            <div className="relative overflow-hidden rounded-[2rem] border border-brand-border/80 bg-white p-3 shadow-[0_32px_70px_-42px_rgba(111,53,7,0.5)] sm:p-4">
-              <div className="relative overflow-hidden rounded-[1.5rem] bg-brand-cream">
-                <Image
-                  src="/images/hero-goods.jpg"
-                  alt="A collection of pre-owned items including an armchair, bicycle, laptop, camera and headphones"
-                  width={1600}
-                  height={901}
-                  priority
-                  sizes="(min-width: 1024px) 48vw, 100vw"
-                  className="h-auto w-full select-none object-contain"
-                />
-              </div>
-            </div>
-
-            {/* Floating trust cards */}
-            <div className="absolute -right-3 top-0 z-20 hidden -translate-y-1/2 items-center gap-3 rounded-2xl border border-brand-border/80 bg-white/95 p-3.5 shadow-[0_20px_45px_-24px_rgba(111,53,7,0.45)] backdrop-blur-sm sm:flex">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fde3cc] text-brand-brown-dark">
-                <BadgeCheck
-                  aria-hidden="true"
-                  className="size-5"
-                  strokeWidth={2}
-                />
+          <div className="pointer-events-none absolute bottom-0 left-[calc(50%-0.75rem)] z-20 hidden translate-y-1/2 items-center gap-3 rounded-2xl border border-brand-border/80 bg-white/95 p-3.5 shadow-[0_20px_45px_-24px_rgba(111,53,7,0.45)] backdrop-blur-sm lg:flex">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fde3cc] text-brand-brown-dark">
+              <LockKeyhole
+                aria-hidden="true"
+                className="size-5"
+                strokeWidth={2}
+              />
+            </span>
+            <span>
+              <span className="block text-xs font-medium text-muted-foreground">
+                Protected Checkout
               </span>
-              <span>
-                <span className="block text-xs font-medium text-muted-foreground">
-                  Admin-Approved
-                </span>
-                <span className="block text-sm font-extrabold text-foreground">
-                  Verified Sellers
-                </span>
+              <span className="block text-sm font-extrabold text-foreground">
+                Secure Payments
               </span>
-            </div>
-
-            <div className="absolute bottom-0 -left-3 z-20 hidden translate-y-1/2 items-center gap-3 rounded-2xl border border-brand-border/80 bg-white/95 p-3.5 shadow-[0_20px_45px_-24px_rgba(111,53,7,0.45)] backdrop-blur-sm sm:flex">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fde3cc] text-brand-brown-dark">
-                <LockKeyhole
-                  aria-hidden="true"
-                  className="size-5"
-                  strokeWidth={2}
-                />
-              </span>
-              <span>
-                <span className="block text-xs font-medium text-muted-foreground">
-                  Protected Checkout
-                </span>
-                <span className="block text-sm font-extrabold text-foreground">
-                  Secure Payments
-                </span>
-              </span>
-            </div>
+            </span>
           </div>
         </div>
 
