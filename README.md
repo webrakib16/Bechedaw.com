@@ -8,8 +8,8 @@ A full-stack, role-based marketplace for buying and selling pre-owned goods safe
 **Server:** Express 5 + MongoDB REST API (`C:\Project\Bechedaw.com-server`)
 
 ## Live URL
-- Client: *(add deployed URL)*
-- Server API: *(add deployed API URL)*
+- Client: https://bechedaw-com-dun.vercel.app/
+- Server API: https://bechedaw-com-server-psi.vercel.app/
 - GitHub (Client): https://github.com/webrakib16/Bechedaw.com
 - GitHub (Server): https://github.com/webrakib16/Bechedaw.com-server
 
