@@ -15,6 +15,7 @@ import {
   Package,
   PlusCircle,
   Search,
+  Sparkles,
   Store,
   X,
 } from "lucide-react";
@@ -101,6 +102,7 @@ function SellerListingsContent({ initialQuery }: { initialQuery: string }) {
   const [search, setSearch] = useState(initialQuery);
   const [filter, setFilter] = useState<ListingFilter>("all");
   const [deleteTarget, setDeleteTarget] = useState<ApiListing | null>(null);
+  const [promotingId, setPromotingId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -157,6 +159,39 @@ function SellerListingsContent({ initialQuery }: { initialQuery: string }) {
   function clearFilters() {
     setFilter("all");
     setSearch("");
+  }
+
+  async function handlePromote(item: ApiListing, isFeatured: boolean) {
+    const targetId = getId(item);
+    if (!targetId || promotingId) return;
+    setPromotingId(targetId);
+    try {
+      const updated = await dashboardApi.promoteListing(targetId, isFeatured);
+      setListings((prev) =>
+        prev.map((entry) =>
+          getId(entry) === targetId
+            ? {
+                ...entry,
+                isFeatured: updated.isFeatured ?? isFeatured,
+                status: updated.status ?? entry.status,
+              }
+            : entry
+        )
+      );
+      toast.success(
+        isFeatured
+          ? "Listing promoted! It will now stand out in featured sections."
+          : "Promotion removed from this listing."
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not update listing promotion."
+      );
+    } finally {
+      setPromotingId(null);
+    }
   }
 
   async function confirmDelete() {
@@ -380,7 +415,15 @@ function SellerListingsContent({ initialQuery }: { initialQuery: string }) {
                           {formatPrice(item.price)}
                         </TableCell>
                         <TableCell>
-                          <SellerStatusBadge status={item.status} />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <SellerStatusBadge status={item.status} />
+                            {item.isFeatured ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-brand-orange/15 px-2 py-0.5 text-[10px] font-extrabold text-brand-brown-dark">
+                                <Sparkles aria-hidden="true" className="size-3" />
+                                Featured
+                              </span>
+                            ) : null}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
@@ -395,6 +438,10 @@ function SellerListingsContent({ initialQuery }: { initialQuery: string }) {
                           <SellerListingMenu
                             listing={item}
                             onDelete={setDeleteTarget}
+                            onPromote={(target, isFeatured) =>
+                              void handlePromote(target, isFeatured)
+                            }
+                            promoting={promotingId === itemId}
                           />
                         </TableCell>
                       </TableRow>
@@ -429,6 +476,12 @@ function SellerListingsContent({ initialQuery }: { initialQuery: string }) {
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           <SellerStatusBadge status={item.status} />
+                          {item.isFeatured ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-brand-orange/15 px-2 py-0.5 text-[10px] font-extrabold text-brand-brown-dark">
+                              <Sparkles aria-hidden="true" className="size-3" />
+                              Featured
+                            </span>
+                          ) : null}
                           <ConditionBadge
                             condition={item.condition}
                             className="px-2 py-0.5 text-[0.58rem]"
@@ -438,6 +491,10 @@ function SellerListingsContent({ initialQuery }: { initialQuery: string }) {
                       <SellerListingMenu
                         listing={item}
                         onDelete={setDeleteTarget}
+                        onPromote={(target, isFeatured) =>
+                          void handlePromote(target, isFeatured)
+                        }
+                        promoting={promotingId === itemId}
                       />
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-brand-border/60 pt-2.5 text-[11px] font-medium text-muted-foreground">
