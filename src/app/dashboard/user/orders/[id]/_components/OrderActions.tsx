@@ -7,6 +7,8 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiError, apiFetch } from "@/lib/api";
+import { formatDate } from "@/lib/format";
+import { downloadReceiptPdf } from "@/lib/receipt";
 import { dashboardApi, type ApiOrder } from "@/services/dashboardApi";
 
 export default function OrderActions({
@@ -72,31 +74,17 @@ export default function OrderActions({
   }
 
   function handleDownloadReceipt() {
-    const receiptText = [
-      "Bechedaw.com — Payment Receipt",
-      "--------------------------------",
-      `Order ID: ${orderId.slice(-8).toUpperCase()} (${orderId})`,
-      `Date: ${createdAt}`,
-      `Item: ${listingTitle}`,
-      `Seller: ${sellerName}`,
-      `Amount Paid: BDT ${amount.toLocaleString("en-US")}`,
-      `Payment Status: ${paymentStatus.toUpperCase()}`,
-      `Order Status: ${status.toUpperCase()}`,
-      `Shipping Address: ${shippingAddress}`,
-      "--------------------------------",
-      "Thank you for shopping on Bechedaw.com!",
-    ].join("\n");
-
-    const blob = new Blob([receiptText], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `bechedaw-receipt-${orderId.slice(-8).toUpperCase()}.txt`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    toast.success("Receipt downloaded.");
+    downloadReceiptPdf({
+      orderId,
+      date: formatDate(createdAt),
+      listingTitle,
+      sellerName,
+      amount,
+      paymentStatus,
+      orderStatus: status,
+      shippingAddress: shippingAddress || "No address provided",
+    });
+    toast.success("PDF receipt downloaded.");
   }
 
   async function markDelivered() {
