@@ -3,8 +3,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   Award,
-  BadgeCheck,
-  LockKeyhole,
   Search,
   ShieldCheck,
   Users,
@@ -32,33 +30,24 @@ const highlights = [
 
 export default function Hero() {
   return (
-    <section className="relative isolate overflow-hidden bg-brand-cream pt-10 sm:pt-12 lg:pt-16">
-      {/* Full-bleed background with products spread across the hero */}
+    <section className="relative isolate overflow-hidden bg-brand-cream pt-10 sm:pt-12 lg:pt-14">
+      {/* Themed studio backdrop using the site palette */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
-        <div className="hero-grid-paper absolute inset-0 opacity-45" />
-        <Image
-          src="/images/hero-goods.jpg"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="select-none object-cover object-[62%_58%] opacity-80 mix-blend-multiply sm:object-[65%_52%] lg:object-[58%_50%]"
-        />
-        {/* Keep the left-hand copy readable while products show through */}
-        <div className="absolute inset-0 bg-brand-cream/55 sm:bg-brand-cream/20 lg:bg-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-brand-cream via-brand-cream/85 to-brand-cream/15 sm:via-brand-cream/70 lg:via-brand-cream/35 lg:to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-brand-cream to-transparent" />
-        <div className="absolute -top-40 right-0 size-[520px] rounded-full bg-brand-orange/10 blur-[120px]" />
-        <div className="absolute -bottom-24 left-0 size-[380px] rounded-full bg-brand-brown/10 blur-[110px]" />
+        <div className="hero-grid-paper absolute inset-0 opacity-30" />
+        <div className="absolute -top-[32%] right-[-14%] size-[64rem] rounded-full bg-[radial-gradient(circle_at_50%_50%,#fde3cc_0%,rgba(253,227,204,0.42)_38%,rgba(254,247,241,0)_70%)]" />
+        <div className="absolute -left-[22%] top-[8%] h-[78%] w-[62%] rounded-[100%] bg-gradient-to-br from-white/70 via-brand-cream/40 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-b from-transparent via-brand-border/35 to-brand-border/70" />
+        <div className="absolute -bottom-24 left-[8%] size-[380px] rounded-full bg-brand-orange/10 blur-[110px]" />
+        <div className="absolute -top-28 right-[18%] size-[360px] rounded-full bg-brand-brown/10 blur-[110px]" />
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-[1600px] px-5 sm:px-6 md:px-8 lg:px-12 2xl:px-16">
-        <div className="relative grid items-center gap-12 lg:min-h-[30rem] lg:grid-cols-12 lg:gap-10 xl:gap-14">
+      <div className="relative mx-auto w-full max-w-[1600px] px-5 sm:px-6 md:px-8 lg:px-12 2xl:px-16">
+        <div className="relative grid items-center gap-10 lg:min-h-[31rem] lg:grid-cols-12 lg:gap-8 xl:gap-12">
           {/* Left: Copy & CTAs */}
-          <div className="flex flex-col items-start lg:col-span-6">
+          <div className="relative z-10 flex flex-col items-start lg:col-span-6">
             <div className="inline-flex items-center rounded-full border border-brand-border bg-white/90 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.16em] text-brand-brown shadow-[0_8px_20px_-16px_rgba(111,53,7,0.5)] backdrop-blur-sm sm:text-[0.8rem]">
               The Smart Way to Buy &amp; Sell Locally
             </div>
@@ -104,46 +93,22 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Floating trust cards — detached from any product card */}
-          <div className="pointer-events-none absolute right-0 top-2 z-20 hidden items-center gap-3 rounded-2xl border border-brand-border/80 bg-white/95 p-3.5 shadow-[0_20px_45px_-24px_rgba(111,53,7,0.45)] backdrop-blur-sm lg:flex">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fde3cc] text-brand-brown-dark">
-              <BadgeCheck
-                aria-hidden="true"
-                className="size-5"
-                strokeWidth={2}
-              />
-            </span>
-            <span>
-              <span className="block text-xs font-medium text-muted-foreground">
-                Admin-Approved
-              </span>
-              <span className="block text-sm font-extrabold text-foreground">
-                Verified Sellers
-              </span>
-            </span>
-          </div>
-
-          <div className="pointer-events-none absolute bottom-0 left-[calc(50%-0.75rem)] z-20 hidden translate-y-1/2 items-center gap-3 rounded-2xl border border-brand-border/80 bg-white/95 p-3.5 shadow-[0_20px_45px_-24px_rgba(111,53,7,0.45)] backdrop-blur-sm lg:flex">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fde3cc] text-brand-brown-dark">
-              <LockKeyhole
-                aria-hidden="true"
-                className="size-5"
-                strokeWidth={2}
-              />
-            </span>
-            <span>
-              <span className="block text-xs font-medium text-muted-foreground">
-                Protected Checkout
-              </span>
-              <span className="block text-sm font-extrabold text-foreground">
-                Secure Payments
-              </span>
-            </span>
+          {/* Right: Product composition blending into the themed background */}
+          <div className="relative flex min-h-[16rem] items-end justify-center sm:min-h-[22rem] lg:col-span-6 lg:min-h-[31rem] lg:justify-end">
+            <Image
+              src="/images/hero-goods.jpg"
+              alt="A collection of pre-owned items including an armchair, bicycle, laptop, camera and headphones"
+              width={1600}
+              height={901}
+              priority
+              sizes="(min-width: 1024px) 65vw, 100vw"
+              className="h-auto w-full max-w-[680px] select-none object-contain mix-blend-darken lg:absolute lg:bottom-0 lg:-right-2 lg:w-[128%] lg:max-w-none xl:-right-3 xl:w-[138%] 2xl:-right-8 2xl:w-[140%]"
+            />
           </div>
         </div>
 
         {/* Feature Highlights Bar — centered on the Hero / next-section boundary */}
-        <div className="relative z-20 mt-4 translate-y-1/2 overflow-hidden rounded-2xl border border-brand-border/80 bg-white shadow-[0_18px_45px_-36px_rgba(111,53,7,0.4)] sm:mt-6">
+        <div className="relative z-20 mt-4 translate-y-1/2 overflow-hidden rounded-2xl border border-brand-border/80 bg-white/90 shadow-[0_18px_45px_-36px_rgba(111,53,7,0.4)] backdrop-blur-md sm:mt-6">
           <div className="grid grid-cols-4">
             {highlights.map((item) => {
               const Icon = item.icon;
